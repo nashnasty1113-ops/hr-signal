@@ -234,6 +234,9 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-table td:nth-child(n+4){white-space:nowrap}
 .inbox-table td:nth-child(3){width:190px;overflow-wrap:anywhere}
 .inbox-category-cell select{width:100%;font-size:12px}
+.inbox-category-reason{display:block;margin-top:4px;color:#654E36;font-size:11px;overflow-wrap:anywhere}
+.inbox-filters .inbox-include-it{display:flex;align-items:center;gap:5px;padding:7px 2px}
+.inbox-general-it{display:inline-block;margin-top:4px;padding:1px 6px;border:1px solid #C8C1B5;border-radius:4px;color:#534638;background:#F3EFE8;font-size:11px}
 .inbox-review-needed{display:inline-block;margin-top:4px;padding:1px 6px;border:1px solid #bc7657;border-radius:4px;background:#fff0e4;color:#87391d;font-size:11px;font-weight:600}
 .inbox-query-button{min-width:65px;font-weight:700}
 .inbox-table .inbox-exclude{min-width:54px;color:#8e2d1c;border-color:#be6756;background:#fff4ef;font-weight:600}
@@ -314,7 +317,8 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
     <section class="inbox-candidates" aria-label="수집 기사">
     <form class="inbox-filters" id="inbox-query">
       <label>수집 주차<select id="inbox-week"></select></label>
-      <label>분야·카테고리<select id="inbox-topic"><option value="">전체</option><optgroup label="수집 분야"><option value="hr">인사·노무</option><option value="it">IT·AI</option></optgroup><optgroup id="inbox-category-filter" label="기사 카테고리"></optgroup></select></label>
+      <label>카테고리<select id="inbox-category-filter"><option value="">전체</option></select></label>
+      <label class="inbox-include-it"><input type="checkbox" id="inbox-include-general-it"> 일반 IT 포함</label>
       <button type="submit" class="btn btn-blue inbox-query-button">조회</button>
     </form>
     <div class="inbox-destination" id="inbox-destination" hidden>
@@ -478,7 +482,8 @@ const inboxStartAdd = document.getElementById('inbox-start-add');
 const inboxDestination = document.getElementById('inbox-destination');
 const inboxSelectAll = document.getElementById('inbox-select-all');
 const inboxWeek = document.getElementById('inbox-week');
-const inboxTopic = document.getElementById('inbox-topic');
+const inboxCategoryFilter = document.getElementById('inbox-category-filter');
+const inboxIncludeGeneralIt = document.getElementById('inbox-include-general-it');
 const inboxEdition = document.getElementById('inbox-edition');
 const inboxPreview = document.getElementById('inbox-preview');
 const inboxReader = document.getElementById('inbox-reader');
@@ -490,7 +495,8 @@ const selectedCandidates = new Map();
 const rowCandidates = new Map();
 const shownRepresentatives = new Map();
 let appliedWeek = null;
-let appliedTopic = '';
+let appliedCategory = '';
+let appliedGeneralIt = false;
 let feedWeeks = [];
 let feedLoaded = false;
 
@@ -585,8 +591,10 @@ function listCandidateIssues() {
   const withCategory = (article, original) => {
     const category = overrides.get(candidateUrlKey(article.url));
     return SEC_CATS.includes(category)
-      ? {...article, category, reviewNeeded:false}
-      : {...article, reviewNeeded:original.reviewNeeded === true};
+      ? {...article, category, reviewNeeded:false, classificationReason:'관리자 지정', generalIt:false}
+      : {...article, reviewNeeded:original.reviewNeeded === true,
+        classificationReason:original.classificationReason || (original.reviewNeeded ? '가져온 후보 · 분류 확인' : ''),
+        generalIt:original.generalIt === true};
   };
   for (const week of feedWeeks) {
     const issues = [];
@@ -659,7 +667,12 @@ function renderCandidateRow(issue, articles) {
   const review = document.createElement('span');
   review.className = 'inbox-review-needed';
   review.textContent = '검토 필요';
-  categoryCell.append(categoryControl, review);
+  const reason = document.createElement('small');
+  reason.className = 'inbox-category-reason';
+  const generalIt = document.createElement('span');
+  generalIt.className = 'inbox-general-it';
+  generalIt.textContent = '일반 IT';
+  categoryCell.append(categoryControl, reason, review, generalIt);
   categoryControl.addEventListener('change', () => {
     const category = categoryControl.value;
     if (!SEC_CATS.includes(category)) return;
@@ -673,7 +686,7 @@ function renderCandidateRow(issue, articles) {
     renderCandidateInbox();
     const nextControl = rowCandidates.get(issue.id)?.categoryControl;
     const visible = nextControl?.value === category;
-    (visible ? nextControl : inboxTopic).focus({preventScroll:true});
+    (visible ? nextControl : inboxCategoryFilter).focus({preventScroll:true});
     inboxStatus.textContent = '카테고리를 ' + category + '(으)로 변경했습니다.' +
       (visible ? '' : ' 현재 조회 조건에서 제외되었습니다.');
   });
@@ -696,6 +709,9 @@ function renderCandidateRow(issue, articles) {
     categoryControl.value = article.category;
     categoryControl.setAttribute('aria-label', article.title + ' 카테고리');
     review.hidden = !article.reviewNeeded;
+    generalIt.hidden = !article.generalIt;
+    reason.textContent = article.classificationReason;
+    reason.hidden = !article.classificationReason;
     source.textContent = article.source || '—';
     date.textContent = article.date || '—';
     remove.setAttribute('aria-label', article.title + ' 후보 제외');
@@ -736,11 +752,9 @@ function renderCandidateInbox() {
   rowCandidates.clear();
   inboxList.replaceChildren();
   for (const issue of visibleIssues) {
-    const articles = issue.articles.filter(article => {
-      if (!appliedTopic) return true;
-      if (appliedTopic.startsWith('category:')) return article.category === appliedTopic.slice('category:'.length);
-      return (article.topic || (article.category === 'AI/디지털HR' ? 'it' : 'hr')) === appliedTopic;
-    });
+    const articles = issue.articles.filter(article =>
+      (appliedGeneralIt || !article.generalIt) && (!appliedCategory || article.category === appliedCategory)
+    );
     if (articles.length) inboxList.append(renderCandidateRow(issue, articles));
   }
   for (const [id,article] of selectedCandidates) {
@@ -893,8 +907,10 @@ async function openCandidateInbox() {
   selectedCandidates.clear();
   shownRepresentatives.clear();
   appliedWeek = null;
-  appliedTopic = '';
-  inboxTopic.value = '';
+  appliedCategory = '';
+  appliedGeneralIt = false;
+  inboxCategoryFilter.value = '';
+  inboxIncludeGeneralIt.checked = false;
   inboxWeek.replaceChildren();
   inboxStatus.textContent = '';
   closeInboxDestination();
@@ -930,7 +946,8 @@ async function openCandidateInbox() {
 document.getElementById('inbox-query').addEventListener('submit', event => {
   event.preventDefault();
   appliedWeek = inboxWeek.value;
-  appliedTopic = inboxTopic.value;
+  appliedCategory = inboxCategoryFilter.value;
+  appliedGeneralIt = inboxIncludeGeneralIt.checked;
   selectedCandidates.clear();
   shownRepresentatives.clear();
   closeInboxDestination();
@@ -939,9 +956,7 @@ document.getElementById('inbox-query').addEventListener('submit', event => {
   document.querySelector('.inbox-table-wrap').scrollTop = 0;
 });
 
-document.getElementById('inbox-category-filter').replaceChildren(...SEC_CATS.map(
-  category => new Option(category, 'category:' + category)
-));
+inboxCategoryFilter.append(...SEC_CATS.map(category => new Option(category, category)));
 document.getElementById('inbox-category').replaceChildren(...['기타', ...SEC_CATS.filter(category => category !== '기타')]
   .map(category => new Option(category, category)));
 

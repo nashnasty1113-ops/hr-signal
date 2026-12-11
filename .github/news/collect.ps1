@@ -73,6 +73,7 @@ function Read-Feed($Feed, [DateTimeOffset]$Now) {
         [pscustomobject]@{
             title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$classification.category
             reviewNeeded=$classification.reviewNeeded
+            classificationReason=$classification.classificationReason; generalIt=$classification.generalIt
             date=$published.ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
         }
     }
@@ -133,10 +134,14 @@ if (Test-Path -LiteralPath $OutputPath) {
         foreach ($issue in $week.issues) {
             foreach ($article in $issue.articles) {
                 if ($article.date -lt $oldest -or $article.date -gt $latest) { continue }
-                if (!$article.PSObject.Properties['reviewNeeded']) {
+                if (!$article.PSObject.Properties['classificationReason']) {
                     $classification = Get-ArticleClassification $article.title
                     $article.category = $classification.category
-                    Add-Member -InputObject $article -NotePropertyName reviewNeeded -NotePropertyValue $classification.reviewNeeded
+                    Add-Member -InputObject $article -NotePropertyMembers @{
+                        reviewNeeded=$classification.reviewNeeded
+                        classificationReason=$classification.classificationReason
+                        generalIt=$classification.generalIt
+                    } -Force
                 }
                 $articles[$article.url] = $article
             }
