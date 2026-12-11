@@ -4,12 +4,40 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '17 23 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: hr-signal-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+
+      - name: Restore candidate feed
+        uses: actions/cache/restore@v4
+        with:
+          path: candidate-feed.json
+          key: hr-signal-candidates-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hr-signal-candidates-v1-
+
+      - name: Collect candidate articles
+        shell: pwsh
+        run: ./.github/news/collect.ps1 -OutputPath candidate-feed.json
+
+      - name: Save candidate feed
+        uses: actions/cache/save@v4
+        with:
+          path: candidate-feed.json
+          key: hr-signal-candidates-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy to Firebase
         uses: FirebaseExtended/action-hosting-deploy@v0

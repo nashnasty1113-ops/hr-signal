@@ -1,0 +1,155 @@
+param(
+    [Parameter(Mandatory)][string]$OutputPath
+)
+
+$ErrorActionPreference = 'Stop'
+$feeds = @(
+    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Category='고용노동부 정책 및 인사동향' }
+    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Category='노사관계' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr'; Category='조직/문화' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr'; Category='조직/문화' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Category='채용/퇴직' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Category='AI/디지털HR' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Category='AI/디지털HR' }
+)
+
+function Get-ArticleKey([string]$Link) {
+    $uri = $null
+    if (![uri]::TryCreate($Link, [UriKind]::Absolute, [ref]$uri) -or
+        $uri.Scheme -notin @('http', 'https') -or $uri.UserInfo) { return }
+    $builder = [UriBuilder]::new($uri)
+    $builder.Fragment = ''
+    $builder.Query = ($uri.Query.TrimStart('?').Split('&', [StringSplitOptions]::RemoveEmptyEntries) |
+        Where-Object { $_ -notmatch '^(utm_[^=]*|fbclid|gclid)=' } | Sort-Object) -join '&'
+    $builder.Uri.AbsoluteUri
+}
+
+function Get-FeedText($Node, [string]$Name) {
+    $element = $Node.ChildNodes | Where-Object { $_.LocalName -eq $Name } | Select-Object -First 1
+    if ($element) { $element.InnerText.Trim() }
+}
+
+function Read-Feed($Feed, [DateTimeOffset]$Now) {
+    $response = Invoke-WebRequest -Uri $Feed.Url -TimeoutSec 12 -MaximumRedirection 4
+    if ($response.RawContentStream.Length -gt 2MB) { throw 'RSS response is too large' }
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.MaxCharactersInDocument = 2MB
+    $response.RawContentStream.Position = 0
+    $reader = [System.Xml.XmlReader]::Create($response.RawContentStream, $settings)
+    try {
+        $xml = [System.Xml.XmlDocument]::new()
+        $xml.Load($reader)
+    } finally { $reader.Dispose() }
+    if ($xml.DocumentElement.LocalName -notin @('rss','RDF','feed')) { throw 'Expected RSS or Atom' }
+
+    foreach ($item in $xml.SelectNodes("//*[local-name()='item' or local-name()='entry']")) {
+        $title = [string][Net.WebUtility]::HtmlDecode((Get-FeedText $item 'title'))
+        $title = ($title -replace '<[^>]*>', '' -replace '\s+', ' ').Trim()
+        $link = Get-FeedText $item 'link'
+        if (!$link) {
+            $atomLink = $item.SelectSingleNode("./*[local-name()='link' and (not(@rel) or @rel='alternate')]")
+            if ($atomLink) { $link = $atomLink.GetAttribute('href') }
+        }
+        $key = Get-ArticleKey $link
+        if (!$key -or !$title -or $title.Length -gt 300 -or $key.Length -gt 2000) { continue }
+
+        $published = $Now
+        foreach ($field in @('pubDate','published','updated','date')) {
+            $rawDate = Get-FeedText $item $field
+            $parsed = [DateTimeOffset]::MinValue
+            if ($rawDate -and [DateTimeOffset]::TryParse($rawDate, [Globalization.CultureInfo]::InvariantCulture,
+                    [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$parsed)) {
+                $published = $parsed
+                break
+            }
+        }
+        [pscustomobject]@{
+            title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$Feed.Category
+            date=$published.ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
+        }
+    }
+}
+
+function Get-TitleFingerprint([string]$Title) {
+    $words = [regex]::Matches($Title.Normalize([Text.NormalizationForm]::FormKC).ToLowerInvariant(), '[가-힣a-z0-9]+') |
+        ForEach-Object Value
+    $compact = $words -join ''
+    $grams = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    for ($i=0; $i -le $compact.Length-3; $i++) { [void]$grams.Add($compact.Substring($i,3)) }
+    $numbers = [regex]::Matches($compact, '\d+') | ForEach-Object Value | Sort-Object -Unique
+    [pscustomobject]@{ Text=$compact; Grams=$grams; Numbers=$numbers -join ',' }
+}
+
+function Test-SameIssue($First, $Second) {
+    if ($First.Text -eq $Second.Text) { return $true }
+    if ($First.Numbers -ne $Second.Numbers -or !$First.Grams.Count -or !$Second.Grams.Count) { return $false }
+    $shared = 0
+    foreach ($gram in $First.Grams) { if ($Second.Grams.Contains($gram)) { $shared++ } }
+    $shared -ge 8 -and (2 * $shared / ($First.Grams.Count + $Second.Grams.Count)) -ge 0.55
+}
+
+function Group-WeeklyArticles($Articles) {
+    $weeks = @{}
+    foreach ($article in $Articles | Sort-Object @{Expression='date';Descending=$true}, url) {
+        $date = [datetime]::ParseExact($article.date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+        $week = $date.AddDays(-[int]$date.DayOfWeek).ToString('yyyy-MM-dd')
+        if (!$weeks.ContainsKey($week)) { $weeks[$week] = [Collections.Generic.List[object]]::new() }
+        $fingerprint = Get-TitleFingerprint $article.title
+        $group = $null
+        foreach ($issue in $weeks[$week]) {
+            if (Test-SameIssue $issue.fingerprint $fingerprint) { $group = $issue; break }
+        }
+        if (!$group) {
+            $group = [pscustomobject]@{
+                fingerprint=$fingerprint; articles=[Collections.Generic.List[object]]::new()
+            }
+            $weeks[$week].Add($group)
+        }
+        $group.articles.Add($article)
+    }
+    foreach ($week in ($weeks.Keys | Sort-Object -Descending)) {
+        [pscustomobject]@{ start=$week; issues=@($weeks[$week] | ForEach-Object {
+            [pscustomobject]@{ articles=$_.articles.ToArray() }
+        })}
+    }
+}
+
+$now = [DateTimeOffset]::UtcNow
+$today = $now.ToOffset([TimeSpan]::FromHours(9))
+$oldest = $today.AddDays(-55).ToString('yyyy-MM-dd')
+$latest = $today.ToString('yyyy-MM-dd')
+$articles = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+if (Test-Path -LiteralPath $OutputPath) {
+    $previous = Get-Content -LiteralPath $OutputPath -Raw -Encoding utf8 | ConvertFrom-Json
+    foreach ($week in $previous.weeks) {
+        foreach ($issue in $week.issues) {
+            foreach ($article in $issue.articles) {
+                if ($article.date -ge $oldest -and $article.date -le $latest) { $articles[$article.url] = $article }
+            }
+        }
+    }
+}
+
+$failures = [Collections.Generic.HashSet[string]]::new()
+$successes = 0
+foreach ($feed in $feeds) {
+    try {
+        $incoming = @(Read-Feed $feed $now)
+        foreach ($article in $incoming) {
+            if ($article.date -ge $oldest -and $article.date -le $latest) { [void]$articles.TryAdd($article.url, $article) }
+        }
+        $successes++
+        Write-Output "$($feed.Source) $($feed.Url) : $($incoming.Count) items"
+    } catch {
+        [void]$failures.Add($feed.Source)
+        Write-Warning "$($feed.Source) $($feed.Url) : $($_.Exception.Message)"
+    }
+}
+if (!$successes -and !$articles.Count) { throw 'No RSS feeds responded and no previous candidate list is available.' }
+
+[pscustomobject]@{
+    version=1; collectedAt=$now.ToString('o'); incompleteSources=@($failures | Sort-Object)
+    weeks=@(Group-WeeklyArticles $articles.Values)
+} | ConvertTo-Json -Depth 10 -Compress | Set-Content -LiteralPath $OutputPath -Encoding utf8
+Write-Output "Candidate feed contains $($articles.Count) articles."
