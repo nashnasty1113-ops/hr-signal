@@ -218,9 +218,19 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-heading{display:flex;align-items:center;gap:8px}
 .inbox-guide{position:relative;color:#4D3F31}
 .inbox-guide-button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid #887763;border-radius:50%;background:#fff;color:inherit;font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:help}
-.inbox-guide-tip{display:none;position:absolute;z-index:3;top:100%;left:-36px;width:min(320px,calc(100vw - 64px));padding:10px 12px;border:1px solid #D8D0C0;border-radius:4px;background:#fffdf8;box-shadow:0 2px 10px #2a221822;font-size:12px;line-height:1.55}
-.inbox-guide:hover .inbox-guide-tip,.inbox-guide:focus-within .inbox-guide-tip,.inbox-guide-button[aria-expanded="true"] + .inbox-guide-tip{display:block}
-.inbox-guide.dismissed .inbox-guide-tip{display:none}
+.inbox-guide-tip{display:none;position:absolute;z-index:5;top:calc(100% + 6px);left:-36px;width:min(760px,calc(100vw - 64px));max-height:min(72vh,680px);overflow:auto;padding:14px 18px 16px;border:1px solid #D8D0C0;border-radius:4px;background:#fffdf8;box-shadow:0 4px 18px #2a221830;font-size:12px;line-height:1.6}
+.inbox-guide-button[aria-expanded="true"] + .inbox-guide-tip{display:block}
+.inbox-guide-tip h3{margin:0 0 6px;font-size:15px}
+.inbox-guide-tip h4{margin:14px 0 4px;font-size:13px;color:#2A2218}
+.inbox-guide-tip p{margin:0 0 4px}
+.inbox-guide-tip ul,.inbox-guide-tip ol{margin:2px 0 4px;padding-left:18px}
+.inbox-guide-tip li{margin:1px 0}
+.inbox-guide-tip table{width:100%;border-collapse:collapse;margin-top:4px}
+.inbox-guide-tip :is(th,td){padding:5px 7px;border:1px solid #E8DFD0;text-align:left;vertical-align:top}
+.inbox-guide-tip th{background:#F3EBDD;font-weight:600;white-space:nowrap}
+.inbox-guide-tip td:first-child{font-weight:600;white-space:nowrap}
+.inbox-guide-note{padding:8px 10px;border-left:3px solid #be6756;background:#fff4ef}
+.inbox-guide-close{position:sticky;top:0;float:right;margin:-4px -8px 0 8px;border:0;background:none;color:#654E36;font-size:18px;line-height:1;cursor:pointer}
 .inbox-sources{margin:5px 0 10px;font-size:12px}
 .inbox-sources summary{width:fit-content;cursor:pointer;color:#28557C;font-weight:600}
 .inbox-sources ul{margin:4px 0 0;padding-left:20px;line-height:1.7}
@@ -242,11 +252,12 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-table thead th{position:sticky;top:0;z-index:1;background:#F3EBDD;font-size:12px;font-weight:600;white-space:nowrap}
 .inbox-table :is(th,td):first-child{width:38px;text-align:center}
 .inbox-table td:nth-child(n+4){white-space:nowrap}
-.inbox-table td:nth-child(3){width:190px;overflow-wrap:anywhere}
+.inbox-table :is(th,td):nth-child(2){width:38%}
+.inbox-table td:nth-child(3){width:220px;overflow-wrap:anywhere}
+.inbox-table :is(th,td):nth-child(4){width:96px;text-align:center}
+.inbox-review-cell .inbox-review-needed{margin-top:0;white-space:nowrap}
 .inbox-category-cell select{width:100%;font-size:12px}
 .inbox-category-reason{display:block;margin-top:4px;color:#654E36;font-size:11px;overflow-wrap:anywhere}
-.inbox-filters .inbox-include-it{display:flex;align-items:center;gap:5px;padding:7px 2px}
-.inbox-general-it{display:inline-block;margin-top:4px;padding:1px 6px;border:1px solid #C8C1B5;border-radius:4px;color:#534638;background:#F3EFE8;font-size:11px}
 .inbox-review-needed{display:inline-block;margin-top:4px;padding:1px 6px;border:1px solid #bc7657;border-radius:4px;background:#fff0e4;color:#87391d;font-size:11px;font-weight:600}
 .inbox-query-button{min-width:65px;font-weight:700}
 .inbox-table .inbox-exclude{min-width:54px;color:#8e2d1c;border-color:#be6756;background:#fff4ef;font-weight:600}
@@ -318,8 +329,80 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
     <div class="inbox-heading">
       <h2 id="inbox-title" tabindex="-1">기사 후보함</h2>
       <div class="inbox-guide" id="inbox-guide">
-        <button class="inbox-guide-button" type="button" aria-label="카테고리 분류 기준" aria-describedby="inbox-guide-tip" aria-expanded="false">?</button>
-        <div class="inbox-guide-tip" id="inbox-guide-tip">기사 제목과 RSS 요약의 핵심 표현을 보고 기존 11개 카테고리로 분류합니다. 식품·유통 기업의 인사 사례는 해당 카테고리를 우선합니다. 근거가 약하거나 여러 분류가 겹치면 ‘기타 · 검토 필요’로 표시합니다. 기사 목록에서 분류를 수정할 수 있습니다.</div>
+        <button class="inbox-guide-button" type="button" aria-label="카테고리 분류 가이드 열기" aria-controls="inbox-guide-tip" aria-expanded="false">?</button>
+        <div class="inbox-guide-tip" id="inbox-guide-tip" role="region" aria-label="카테고리 분류 가이드">
+          <button type="button" class="inbox-guide-close" aria-label="분류 가이드 닫기">×</button>
+          <h3>카테고리 분류 가이드</h3>
+          <p>매일 자동으로 모은 기사를 아래 11개 카테고리 중 하나로 분류합니다. 자동 분류는 참고용이에요. 최종 분류는 목록에서 담당자가 바꿀 수 있습니다.</p>
+
+          <h4>1. 자동 분류는 이렇게 해요</h4>
+          <ol>
+            <li>기사 <b>제목</b>과 <b>RSS 요약</b>(언론사가 제공하는 기사 앞부분)에서 카테고리마다 정해 둔 핵심 표현을 찾습니다.</li>
+            <li>제목에서 찾으면 <b>5점</b>, 요약에서만 찾으면 <b>2점</b>을 줍니다. 카테고리마다 세부 기준이 2~3개씩 있고, 맞은 기준의 점수를 더합니다.</li>
+            <li>점수가 가장 높은 카테고리로 분류합니다.</li>
+          </ol>
+          <p>다음 경우는 점수 비교보다 먼저 정해요.</p>
+          <ul>
+            <li>식품·유통 기업 기사인데 <b>법원 판결이나 법 시행</b>을 다루면 → <b>노동법</b></li>
+            <li>제목에 식품·유통 기업과 <b>임원 인사·승진·조직개편·채용·보상</b>이 함께 나오면 → <b>식품/유통업계 인사</b></li>
+            <li><b>노동법</b>은 근로자·임금·해고·채용처럼 인사 관련 표현이 함께 있을 때만 점수를 줍니다. 일반 법률 기사가 섞이지 않게 하려는 거예요.</li>
+            <li><b>글로벌HR</b>은 제목에서 찾으면 5점을 더 줍니다. 해외 기사는 요약에 국내 표현이 섞이는 경우가 많기 때문이에요.</li>
+          </ul>
+
+          <h4>2. 소형 학습모델(sLM)과 지금 방식의 차이</h4>
+          <p class="inbox-guide-note">지금 후보함은 소형 학습모델(sLM)이나 생성형 AI를 쓰지 않습니다. 위에서 설명한 <b>키워드 규칙</b>만으로 분류해요.</p>
+          <ul>
+            <li><b>소형 학습모델(sLM)이란</b> 챗GPT 같은 대형 모델보다 훨씬 작은 언어모델이에요. 회사 서버나 PC에서도 돌릴 수 있습니다. 과거 기사와 정답 분류를 학습시키면, 키워드가 없어도 문장의 의미를 보고 분류합니다.</li>
+            <li><b>sLM의 장점</b>은 표현이 달라도 같은 주제로 묶을 수 있다는 점이에요. 예를 들어 ‘인력 재배치’와 ‘조직개편’을 같은 주제로 판단할 수 있습니다.</li>
+            <li><b>sLM의 단점</b>은 네 가지예요.
+              <ul>
+                <li>학습용 정답 데이터가 수백 건 이상 필요해요.</li>
+                <li>모델을 돌릴 서버와 비용이 듭니다.</li>
+                <li>왜 그렇게 분류했는지 설명하기 어려워요.</li>
+                <li>그럴듯하지만 틀린 분류를 할 수 있습니다.</li>
+              </ul>
+            </li>
+            <li><b>키워드 규칙을 쓰는 이유</b>는 세 가지예요.
+              <ul>
+                <li>별도 서버나 비용 없이 매일 자동으로 실행돼요.</li>
+                <li>분류 근거(예: ‘제목 · 단체교섭·협약’)를 화면에 그대로 보여 줄 수 있어요.</li>
+                <li>기준을 고치기 쉽습니다.</li>
+              </ul>
+            </li>
+            <li><b>지금 방식의 한계</b>는 정해 둔 표현이 없는 기사를 놓칠 수 있다는 점이에요. 그래서 그런 기사는 ‘검토 필요’로 표시해 담당자가 확인하게 합니다.</li>
+          </ul>
+
+          <h4>3. 카테고리별 기준</h4>
+          <table>
+            <thead><tr><th>카테고리</th><th>이런 기사가 들어가요</th><th>대표 표현</th></tr></thead>
+            <tbody>
+              <tr><td>노사관계</td><td>단체교섭·협약, 파업·쟁의, 노조 활동</td><td>임단협, 노사합의, 파업, 노동조합, 민주노총</td></tr>
+              <tr><td>노동법</td><td>노동관계 법령, 법원 판단·판례, 근로자 권리</td><td>근로기준법, 대법원 판결, 부당해고, 정년 연장</td></tr>
+              <tr><td>채용/퇴직</td><td>채용 공고·인재 영입, 채용 전형, 퇴직·이직</td><td>신입 채용, 면접, 지원자, 희망퇴직, 구조조정</td></tr>
+              <tr><td>조직/문화</td><td>조직개편·임원 인사, 조직문화, 근무 방식</td><td>조직개편, 임원 인사, 대표이사 선임, 재택근무</td></tr>
+              <tr><td>보상/복리후생</td><td>임금·성과급, 복지·휴가, 급여·휴직·퇴직연금</td><td>성과급, 스톡옵션, 복리후생, 육아휴직, 최저임금</td></tr>
+              <tr><td>교육/개발</td><td>직무교육, 역량 개발, 교육 과정</td><td>직무교육, 리스킬링, 인재 육성, 교육 프로그램</td></tr>
+              <tr><td>AI/디지털HR</td><td>HR 시스템·인사 데이터, AI 채용·평가, 사내 업무 자동화</td><td>HR테크, AI 면접, 업무 자동화, 사내 생성형 AI 활용</td></tr>
+              <tr><td>글로벌HR</td><td>해외 노동시장·고용제도, 글로벌 인력 운영, 주재원</td><td>미국·유럽·일본·ILO + 고용·노동법, 해외 채용, 주재원</td></tr>
+              <tr><td>식품/유통업계 인사</td><td>식품·유통 기업의 인사 사례와 제도 (다른 카테고리보다 우선)</td><td>매일유업·CJ제일제당·이마트 등 + 임원 인사, 승진, 조직개편</td></tr>
+              <tr><td>고용노동부 정책 및 인사동향</td><td>정부 노동정책·지원사업, 근로감독, 산업안전</td><td>고용노동부 지원사업, 근로감독, 일자리 대책, 중대재해</td></tr>
+              <tr><td>기타</td><td>위 기준에 맞지 않거나 판단이 애매한 기사</td><td>—</td></tr>
+            </tbody>
+          </table>
+
+          <h4>4. ‘검토 필요’는 언제 표시되나요?</h4>
+          <ul>
+            <li><b>분류 근거 부족</b>: 가장 높은 점수가 4점 미만이에요. 제목에 맞는 표현이 없고 요약에서도 하나 정도만 찾은 경우입니다.</li>
+            <li><b>여러 카테고리의 근거가 비슷함</b>: 1위와 2위의 점수 차이가 2점 미만이에요.</li>
+            <li>이런 기사는 ‘기타’로 두고 <b>검토</b> 칸에 표시합니다. 카테고리를 직접 바꾸면 ‘관리자 지정’이 되고 표시가 사라져요.</li>
+          </ul>
+
+          <h4>5. 분류 근거 읽는 법</h4>
+          <p>카테고리 아래 회색 글씨가 근거예요. 예를 들어 ‘제목 · 단체교섭·협약’은 제목에서 노사관계의 ‘단체교섭·협약’ 기준 표현을 찾았다는 뜻입니다. ‘요약 · …’이면 요약에서 찾은 것이라 근거가 더 약해요.</p>
+
+          <h4>6. 후보함에 나오지 않는 기사</h4>
+          <p>인사와 관련 없는 일반 기술·제품 기사는 후보함에 표시하지 않아요. 반도체, 스마트폰, 보안 제품, 서비스 출시 같은 기사입니다.</p>
+        </div>
       </div>
     </div>
     <div class="inbox-header-actions">
@@ -333,7 +416,6 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
     <form class="inbox-filters" id="inbox-query">
       <label>수집 주차<select id="inbox-week"></select></label>
       <label>카테고리<select id="inbox-category-filter"><option value="">전체</option></select></label>
-      <label class="inbox-include-it"><input type="checkbox" id="inbox-include-general-it"> 일반 IT 포함</label>
       <button type="submit" class="btn btn-blue inbox-query-button">조회</button>
     </form>
     <div class="inbox-destination" id="inbox-destination" hidden>
@@ -363,7 +445,7 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
       <table class="inbox-table" aria-label="수집 기사 목록">
         <thead><tr>
           <th scope="col"><input type="checkbox" id="inbox-select-all" aria-label="조회 목록 전체 선택"></th>
-          <th scope="col">기사 제목</th><th scope="col">카테고리</th><th scope="col">출처</th><th scope="col">발행일</th><th scope="col">관리</th>
+          <th scope="col">기사 제목</th><th scope="col">카테고리</th><th scope="col">검토</th><th scope="col">출처</th><th scope="col">발행일</th><th scope="col">관리</th>
         </tr></thead>
         <tbody id="inbox-list"></tbody>
       </table>
@@ -502,7 +584,6 @@ const inboxDestination = document.getElementById('inbox-destination');
 const inboxSelectAll = document.getElementById('inbox-select-all');
 const inboxWeek = document.getElementById('inbox-week');
 const inboxCategoryFilter = document.getElementById('inbox-category-filter');
-const inboxIncludeGeneralIt = document.getElementById('inbox-include-general-it');
 const inboxEdition = document.getElementById('inbox-edition');
 const inboxPreview = document.getElementById('inbox-preview');
 const inboxReader = document.getElementById('inbox-reader');
@@ -515,7 +596,6 @@ const rowCandidates = new Map();
 const shownRepresentatives = new Map();
 let appliedWeek = null;
 let appliedCategory = '';
-let appliedGeneralIt = false;
 let feedWeeks = [];
 let feedLoaded = false;
 
@@ -688,10 +768,10 @@ function renderCandidateRow(issue, articles) {
   review.textContent = '검토 필요';
   const reason = document.createElement('small');
   reason.className = 'inbox-category-reason';
-  const generalIt = document.createElement('span');
-  generalIt.className = 'inbox-general-it';
-  generalIt.textContent = '일반 IT';
-  categoryCell.append(categoryControl, reason, review, generalIt);
+  categoryCell.append(categoryControl, reason);
+  const reviewCell = row.insertCell();
+  reviewCell.className = 'inbox-review-cell';
+  reviewCell.append(review);
   categoryControl.addEventListener('change', () => {
     const category = categoryControl.value;
     if (!SEC_CATS.includes(category)) return;
@@ -728,7 +808,6 @@ function renderCandidateRow(issue, articles) {
     categoryControl.value = article.category;
     categoryControl.setAttribute('aria-label', article.title + ' 카테고리');
     review.hidden = !article.reviewNeeded;
-    generalIt.hidden = !article.generalIt;
     reason.textContent = article.classificationReason;
     reason.hidden = !article.classificationReason;
     source.textContent = article.source || '—';
@@ -772,7 +851,7 @@ function renderCandidateInbox() {
   inboxList.replaceChildren();
   for (const issue of visibleIssues) {
     const articles = issue.articles.filter(article =>
-      (appliedGeneralIt || !article.generalIt) && (!appliedCategory || article.category === appliedCategory)
+      !article.generalIt && (!appliedCategory || article.category === appliedCategory)
     );
     if (articles.length) inboxList.append(renderCandidateRow(issue, articles));
   }
@@ -783,7 +862,7 @@ function renderCandidateInbox() {
   }
   if (!rowCandidates.size) {
     const empty = inboxList.insertRow().insertCell();
-    empty.colSpan = 6;
+    empty.colSpan = 7;
     empty.className = 'inbox-empty';
     empty.textContent = '조회 조건에 맞는 후보가 없습니다.';
   }
@@ -918,15 +997,16 @@ const inboxGuideButton = inboxGuide.querySelector('button');
 inboxGuideButton.addEventListener('click', () => {
   const open = inboxGuideButton.getAttribute('aria-expanded') !== 'true';
   inboxGuideButton.setAttribute('aria-expanded', String(open));
-  inboxGuide.classList.toggle('dismissed', !open);
 });
 inboxGuide.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   inboxGuideButton.setAttribute('aria-expanded', 'false');
-  inboxGuide.classList.add('dismissed');
+  inboxGuideButton.focus();
 });
-inboxGuide.addEventListener('pointerenter', () => inboxGuide.classList.remove('dismissed'));
-inboxGuideButton.addEventListener('focus', () => inboxGuide.classList.remove('dismissed'));
+inboxGuide.querySelector('.inbox-guide-close').addEventListener('click', () => {
+  inboxGuideButton.setAttribute('aria-expanded', 'false');
+  inboxGuideButton.focus();
+});
 document.addEventListener('click', event => {
   if (!inboxGuide.contains(event.target)) inboxGuideButton.setAttribute('aria-expanded', 'false');
 });
@@ -960,9 +1040,7 @@ async function openCandidateInbox() {
   shownRepresentatives.clear();
   appliedWeek = null;
   appliedCategory = '';
-  appliedGeneralIt = false;
   inboxCategoryFilter.value = '';
-  inboxIncludeGeneralIt.checked = false;
   inboxWeek.replaceChildren();
   inboxStatus.textContent = '';
   closeInboxDestination();
@@ -1000,7 +1078,6 @@ document.getElementById('inbox-query').addEventListener('submit', event => {
   event.preventDefault();
   appliedWeek = inboxWeek.value;
   appliedCategory = inboxCategoryFilter.value;
-  appliedGeneralIt = inboxIncludeGeneralIt.checked;
   selectedCandidates.clear();
   shownRepresentatives.clear();
   closeInboxDestination();
