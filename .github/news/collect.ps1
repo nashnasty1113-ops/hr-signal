@@ -170,6 +170,45 @@ foreach ($feed in $feeds) {
 }
 if (!$successes -and !$articles.Count) { throw 'No RSS feeds responded and no previous candidate list is available.' }
 
+# Articles the rules left as '기타 · 검토 필요' get a hybrid suggestion (past-edition similarity + small
+# trained model). The model re-validates itself on past editions each run and only auto-classifies when
+# that check shows no new mistakes; otherwise the article stays under review with the suggestion shown.
+# Titles only, matching how the model is validated. Any failure keeps the rule-based result.
+$targets = @($articles.Values | Where-Object { $_.reviewNeeded -and !$_.generalIt -and $_.category -eq '기타' })
+if ($targets.Count) {
+    try {
+        . (Join-Path $PSScriptRoot 'archive.ps1')
+        $archive = @(Get-ArchiveArticles)
+        foreach ($row in $archive) {
+            $rule = Get-ArticleClassification $row.title
+            Add-Member -InputObject $row -NotePropertyMembers @{
+                ruleCategory=$rule.category; reviewNeeded=$rule.reviewNeeded
+            } -Force
+        }
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $payload = @{
+            archive=$archive
+            candidates=@($targets | ForEach-Object { @{ url=$_.url; title=$_.title } })
+        } | ConvertTo-Json -Depth 6 -Compress
+        $raw = $payload | node (Join-Path $PSScriptRoot 'classify-history.cjs') auto
+        if ($LASTEXITCODE -ne 0) { throw "classifier exited with $LASTEXITCODE" }
+        $model = ($raw -join '') | ConvertFrom-Json
+        $automatic = 0
+        foreach ($result in $model.results) {
+            $article = $articles[$result.url]
+            if (!$article) { continue }
+            $article.category = $result.category
+            $article.reviewNeeded = $result.reviewNeeded
+            $article.classificationReason = $result.classificationReason
+            if (!$result.reviewNeeded) { $automatic++ }
+        }
+        Write-Output "Hybrid model: active=$($model.active), suggested=$(@($model.results).Count), auto-classified=$automatic, past articles=$($archive.Count)"
+    } catch {
+        Write-Warning "Hybrid model skipped: $($_.Exception.Message)"
+    }
+}
+
 [pscustomobject]@{
     version=1; collectedAt=$now.ToString('o'); incompleteSources=@($failures | Sort-Object)
     sources=@($feeds | ForEach-Object { @{name=$_.Source; section=$_.Section; url=$_.Url} })
