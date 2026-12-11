@@ -3,14 +3,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'classify.ps1')
 $feeds = @(
-    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Category='고용노동부 정책 및 인사동향' }
-    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Category='노사관계' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr'; Category='조직/문화' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr'; Category='조직/문화' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Category='채용/퇴직' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Category='AI/디지털HR' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Category='AI/디지털HR' }
+    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr' }
+    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it' }
 )
 
 function Get-ArticleKey([string]$Link) {
@@ -64,8 +65,14 @@ function Read-Feed($Feed, [DateTimeOffset]$Now) {
                 break
             }
         }
+        $summary = Get-FeedText $item 'description'
+        if (!$summary) { $summary = Get-FeedText $item 'summary' }
+        $summary = ([string][Net.WebUtility]::HtmlDecode($summary) -replace '<[^>]*>', ' ' -replace '\s+', ' ').Trim()
+        if ($summary.Length -gt 1600) { $summary = $summary.Substring(0,1600) }
+        $classification = Get-ArticleClassification $title $summary
         [pscustomobject]@{
-            title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$Feed.Category
+            title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$classification.category
+            reviewNeeded=$classification.reviewNeeded
             date=$published.ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
         }
     }
@@ -125,7 +132,13 @@ if (Test-Path -LiteralPath $OutputPath) {
     foreach ($week in $previous.weeks) {
         foreach ($issue in $week.issues) {
             foreach ($article in $issue.articles) {
-                if ($article.date -ge $oldest -and $article.date -le $latest) { $articles[$article.url] = $article }
+                if ($article.date -lt $oldest -or $article.date -gt $latest) { continue }
+                if (!$article.PSObject.Properties['reviewNeeded']) {
+                    $classification = Get-ArticleClassification $article.title
+                    $article.category = $classification.category
+                    Add-Member -InputObject $article -NotePropertyName reviewNeeded -NotePropertyValue $classification.reviewNeeded
+                }
+                $articles[$article.url] = $article
             }
         }
     }
@@ -137,7 +150,11 @@ foreach ($feed in $feeds) {
     try {
         $incoming = @(Read-Feed $feed $now)
         foreach ($article in $incoming) {
-            if ($article.date -ge $oldest -and $article.date -le $latest) { [void]$articles.TryAdd($article.url, $article) }
+            if ($article.date -lt $oldest -or $article.date -gt $latest) { continue }
+            if ($articles.ContainsKey($article.url) -and $articles[$article.url].date -lt $article.date) {
+                $article.date = $articles[$article.url].date
+            }
+            $articles[$article.url] = $article
         }
         $successes++
         Write-Output "$($feed.Source) $($feed.Url) : $($incoming.Count) items"

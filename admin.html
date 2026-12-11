@@ -232,7 +232,9 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-table thead th{position:sticky;top:0;z-index:1;background:#F3EBDD;font-size:12px;font-weight:600;white-space:nowrap}
 .inbox-table :is(th,td):first-child{width:38px;text-align:center}
 .inbox-table td:nth-child(n+4){white-space:nowrap}
-.inbox-table td:nth-child(3){width:150px;overflow-wrap:anywhere}
+.inbox-table td:nth-child(3){width:190px;overflow-wrap:anywhere}
+.inbox-category-cell select{width:100%;font-size:12px}
+.inbox-review-needed{display:inline-block;margin-top:4px;padding:1px 6px;border:1px solid #bc7657;border-radius:4px;background:#fff0e4;color:#87391d;font-size:11px;font-weight:600}
 .inbox-query-button{min-width:65px;font-weight:700}
 .inbox-table .inbox-exclude{min-width:54px;color:#8e2d1c;border-color:#be6756;background:#fff4ef;font-weight:600}
 .inbox-table .inbox-exclude:hover{color:#762013;border-color:#913b2e;background:#fce3db}
@@ -483,6 +485,7 @@ const inboxReader = document.getElementById('inbox-reader');
 const inboxPublish = document.getElementById('inbox-publish');
 const feedStatus = document.getElementById('inbox-feed-status');
 const excludedCandidateKey = 'hr-signal-excluded-candidates-v1';
+const candidateCategoryKey = 'hr-signal-candidate-categories-v1';
 const selectedCandidates = new Map();
 const rowCandidates = new Map();
 const shownRepresentatives = new Map();
@@ -546,7 +549,7 @@ function registerCandidates(entries) {
     const key = candidateUrlKey(article.url);
     if (known.has(key)) continue;
     known.add(key);
-    next.unshift({...article, id: generateId()});
+    next.unshift({...article, id: generateId(), reviewNeeded: entry.reviewNeeded === true});
   }
   const added = next.length - candidates.length;
   if (added && !keepInboxState(candidateStorageKey, next)) throw Error('후보를 저장할 브라우저 저장 공간을 사용할 수 없습니다.');
@@ -578,6 +581,13 @@ function listCandidateIssues() {
   const weeks = new Map();
   const known = new Set(candidates.map(candidate => candidateUrlKey(candidate.url)));
   const excluded = new Set(readInboxStorage(excludedCandidateKey, []));
+  const overrides = new Map(Object.entries(readInboxStorage(candidateCategoryKey, {})));
+  const withCategory = (article, original) => {
+    const category = overrides.get(candidateUrlKey(article.url));
+    return SEC_CATS.includes(category)
+      ? {...article, category, reviewNeeded:false}
+      : {...article, reviewNeeded:original.reviewNeeded === true};
+  };
   for (const week of feedWeeks) {
     const issues = [];
     for (const issue of week.issues) {
@@ -588,15 +598,16 @@ function listCandidateIssues() {
         const key = candidateUrlKey(normalized.url);
         if (excluded.has(key) || known.has(key)) continue;
         known.add(key);
-        articles.push({...normalized, id: key, automatic: true, topic: article.topic});
+        articles.push({...withCategory(normalized, article), id: key, automatic: true, topic: article.topic});
       }
       if (articles.length) issues.push({id: articles[0].id, topics: new Set(articles.map(article => article.topic)), articles});
     }
     weeks.set(week.start, issues);
   }
   for (const candidate of candidates) {
-    const article = normalizeCandidate(candidate);
-    if (!article) continue;
+    const normalized = normalizeCandidate(candidate);
+    if (!normalized) continue;
+    const article = withCategory(normalized, candidate);
     const week = startOfCandidateWeek(article.date);
     if (!weeks.has(week)) weeks.set(week, []);
     weeks.get(week).push({
@@ -641,7 +652,31 @@ function renderCandidateRow(issue, articles) {
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   title.append(link);
-  const topic = row.insertCell();
+  const categoryCell = row.insertCell();
+  categoryCell.className = 'inbox-category-cell';
+  const categoryControl = document.createElement('select');
+  categoryControl.append(...SEC_CATS.map(category => new Option(category, category)));
+  const review = document.createElement('span');
+  review.className = 'inbox-review-needed';
+  review.textContent = '검토 필요';
+  categoryCell.append(categoryControl, review);
+  categoryControl.addEventListener('change', () => {
+    const category = categoryControl.value;
+    if (!SEC_CATS.includes(category)) return;
+    const overrides = new Map(Object.entries(readInboxStorage(candidateCategoryKey, {})));
+    overrides.set(candidateUrlKey(article.url), category);
+    if (!keepInboxState(candidateCategoryKey, Object.fromEntries(overrides))) {
+      categoryControl.value = article.category;
+      inboxStatus.textContent = '카테고리 변경 내용을 저장하지 못했습니다.';
+      return;
+    }
+    renderCandidateInbox();
+    const nextControl = rowCandidates.get(issue.id)?.categoryControl;
+    const visible = nextControl?.value === category;
+    (visible ? nextControl : inboxTopic).focus({preventScroll:true});
+    inboxStatus.textContent = '카테고리를 ' + category + '(으)로 변경했습니다.' +
+      (visible ? '' : ' 현재 조회 조건에서 제외되었습니다.');
+  });
   const source = row.insertCell();
   const date = row.insertCell();
   const actions = row.insertCell();
@@ -653,12 +688,14 @@ function renderCandidateRow(issue, articles) {
   remove.addEventListener('click', () => excludeCandidate(article, issue.id));
 
   function updateRow() {
-    rowCandidates.set(issue.id, {article, input});
+    rowCandidates.set(issue.id, {article, input, categoryControl});
     input.setAttribute('aria-label', article.title + ' 선택');
     input.checked = selectedCandidates.get(issue.id)?.id === article.id;
     link.textContent = article.title;
     link.href = article.url;
-    topic.textContent = article.category;
+    categoryControl.value = article.category;
+    categoryControl.setAttribute('aria-label', article.title + ' 카테고리');
+    review.hidden = !article.reviewNeeded;
     source.textContent = article.source || '—';
     date.textContent = article.date || '—';
     remove.setAttribute('aria-label', article.title + ' 후보 제외');
@@ -707,7 +744,9 @@ function renderCandidateInbox() {
     if (articles.length) inboxList.append(renderCandidateRow(issue, articles));
   }
   for (const [id,article] of selectedCandidates) {
-    if (rowCandidates.get(id)?.article.id !== article.id) selectedCandidates.delete(id);
+    const current = rowCandidates.get(id)?.article;
+    if (current?.id === article.id) selectedCandidates.set(id, current);
+    else selectedCandidates.delete(id);
   }
   if (!rowCandidates.size) {
     const empty = inboxList.insertRow().insertCell();
@@ -937,7 +976,8 @@ document.getElementById('inbox-feed').addEventListener('change', async event => 
         title: item.querySelector('title')?.textContent,
         url: link?.getAttribute('href') || link?.textContent,
         source: (item.querySelector('source > title') || item.querySelector('source'))?.textContent || feedTitle,
-        date: Number.isNaN(date.valueOf()) ? '' : date.toISOString().slice(0, 10)
+        date: Number.isNaN(date.valueOf()) ? '' : date.toISOString().slice(0, 10),
+        reviewNeeded: true
       };
     });
     const added = registerCandidates(entries);
