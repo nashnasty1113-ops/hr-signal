@@ -226,7 +226,11 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-issue summary{padding:4px;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
 .inbox-issue .inbox-list{margin-top:4px}
 .inbox-empty{padding:10px;border:1px dashed #D8D0C0;font-size:12px;color:#654E36}
-.edition-list-toggle>summary{cursor:pointer}
+.sidebar-menu{display:grid;gap:6px;margin:0 16px 15px}
+.sidebar-menu .add-edition-btn{width:100%;margin:0}
+.edition-history>summary{cursor:pointer;padding:9px 16px;font-size:11px;color:var(--ink-mid)}
+.edition-history>summary:hover{background:var(--cream-dark)}
+.edition-history[open] .edition-history-more,.edition-history:not([open]) .edition-history-less{display:none}
 .inbox-dialog [hidden]{display:none}
 .inbox-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 .inbox-candidates,.inbox-editor{min-width:0;display:grid;align-content:start;gap:10px}
@@ -261,14 +265,20 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 
 <div class="admin-layout">
   <aside class="sidebar" id="sidebar">
-    <button type="button" class="add-edition-btn" aria-haspopup="dialog" onclick="openCandidateInbox()">기사 후보함</button>
-    <details class="edition-list-toggle" id="edition-list-toggle">
-      <summary class="sidebar-label">에디션 목록</summary>
+    <nav class="sidebar-menu" aria-label="에디션 관리">
+      <button type="button" class="add-edition-btn" aria-haspopup="dialog" onclick="openCandidateInbox()">기사 후보함</button>
+      <button type="button" class="add-edition-btn" onclick="createNewEdition()">+ 새 에디션 추가</button>
+      <button type="button" class="add-edition-btn upload" aria-haspopup="dialog" onclick="showJsonUpload()">↑ JSON으로 업로드</button>
+    </nav>
+    <section aria-labelledby="edition-list-title">
+      <h2 class="sidebar-label" id="edition-list-title" style="margin:0;font-weight:400">에디션 목록</h2>
       <div class="sidebar-drag-hint" id="sidebar-drag-hint">📂 에디션으로 드래그해서 기사 이동</div>
       <div id="edition-list"></div>
-    </details>
-    <button class="add-edition-btn" onclick="createNewEdition()">+ 새 에디션 추가</button>
-    <button class="add-edition-btn upload" onclick="showJsonUpload()">↑ JSON으로 업로드</button>
+      <details class="edition-history" id="edition-history" hidden>
+        <summary><span class="edition-history-more" id="edition-history-more"></span><span class="edition-history-less">이전 에디션 접기</span></summary>
+        <div id="older-edition-list"></div>
+      </details>
+    </section>
   </aside>
   <main class="admin-main" id="admin-main">
     <div class="empty-state" style="margin:auto;">
@@ -967,14 +977,23 @@ function cleanEditionUrls(ed) {
 }
 
 function renderSidebar() {
+  const recentLimit = 3;
+  const keys = _keys || [];
   const list = document.getElementById('edition-list');
-  list.innerHTML='';
+  const olderList = document.getElementById('older-edition-list');
+  const history = document.getElementById('edition-history');
+  const olderCount = Math.max(0, keys.length - recentLimit);
+  history.hidden = !olderCount;
+  if (!olderCount) history.open = false;
+  document.getElementById('edition-history-more').textContent = '이전 에디션 ' + olderCount + '개 펼치기';
+  list.replaceChildren();
+  olderList.replaceChildren();
   if (candidateInbox.open && inboxReader.hidden) {
     const defaultEdition = _currentEditionKey || _keys[0];
     if (!_currentKey && defaultEdition && _data[defaultEdition]) selectEdition(defaultEdition);
     renderCandidateInbox();
   }
-  (_keys||[]).forEach(k=>{
+  keys.forEach((k,index)=>{
     const ed=_data[k];
     const isCurrent = k === window._currentEditionKey;
     const item=document.createElement('div');
@@ -995,7 +1014,7 @@ function renderSidebar() {
         ${!isCurrent ? `<button class="edition-star-btn" title="이번 주 호로 설정" onclick="setCurrentEdition('${k}')">★</button>` : ''}
         <button class="edition-del-btn" title="삭제" onclick="deleteEdition('${k}')">✕</button>
       </div>`;
-    list.appendChild(item);
+    (index < recentLimit ? list : olderList).append(item);
   });
 }
 
