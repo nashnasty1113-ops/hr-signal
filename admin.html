@@ -209,7 +209,7 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .period-date-input { padding:4px 8px; border:1px solid var(--cream-border); border-radius:6px; font-size:11px; font-family:'Noto Sans KR',sans-serif; color:var(--ink); background:white; outline:none; cursor:pointer; }
 .period-date-input:focus { border-color:var(--ink-mid); }
 
-.inbox-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:1px solid #D8D0C0;border-radius:8px;background:#fffdf8;color:#2A2218}
+.inbox-dialog{width:min(1060px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:1px solid #D8D0C0;border-radius:8px;background:#fffdf8;color:#2A2218}
 .inbox-dialog::backdrop{background:rgba(42,34,24,.55)}
 .inbox-head,.inbox-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .inbox-head{position:sticky;top:0;background:inherit;padding:13px 18px;border-bottom:1px solid #D8D0C0;z-index:1}
@@ -226,6 +226,19 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-issue summary{padding:4px;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
 .inbox-issue .inbox-list{margin-top:4px}
 .inbox-empty{padding:10px;border:1px dashed #D8D0C0;font-size:12px;color:#654E36}
+.edition-list-toggle>summary{cursor:pointer}
+.inbox-dialog [hidden]{display:none}
+.inbox-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.inbox-candidates,.inbox-editor{min-width:0;display:grid;align-content:start;gap:10px}
+.inbox-editor{position:sticky;top:0;border-left:1px solid #D8D0C0;padding-left:17px}
+.inbox-editor select,.inbox-draft-row select{max-width:100%;font:inherit;border:1px solid #D8D0C0;border-radius:4px;padding:5px;background:#fff;color:#2A2218}
+.inbox-editor>label{display:grid;gap:4px;font-size:12px}.inbox-editor h3{margin:0;font-size:14px}
+.inbox-draft-row,.inbox-reader-row{padding:8px 0;border-bottom:1px solid #D8D0C0;overflow-wrap:anywhere}
+.inbox-reader{border:1px solid #D8D0C0;background:#fffdf8}
+.inbox-reader-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 15px;background:#2A2218;color:#fffdf8}
+.inbox-reader-banner h3{margin:0;font:700 24px Georgia,serif}.inbox-reader-banner .btn{color:#fffdf8;border-color:#d8d0c0}
+.inbox-reader-content{padding:12px 15px}.inbox-reader-content h4{margin:10px 0 0;color:#9a361f}.inbox-reader-row a{color:#2A2218}
+@media(max-width:780px){.inbox-workspace{grid-template-columns:minmax(0,1fr)}.inbox-editor{position:static;border-left:0;border-top:1px solid #D8D0C0;padding:10px 0 0}}
 .inbox-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;align-items:center;border:1px solid #D8D0C0;border-radius:4px;padding:7px}
 .inbox-row label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:start;overflow-wrap:anywhere}
 .inbox-meta{display:block;font-size:11px;color:#654E36}
@@ -249,9 +262,11 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 <div class="admin-layout">
   <aside class="sidebar" id="sidebar">
     <button type="button" class="add-edition-btn" aria-haspopup="dialog" onclick="openCandidateInbox()">기사 후보함</button>
-    <div class="sidebar-label">에디션 목록</div>
-    <div class="sidebar-drag-hint" id="sidebar-drag-hint">📂 에디션으로 드래그해서 기사 이동</div>
-    <div id="edition-list"></div>
+    <details class="edition-list-toggle" id="edition-list-toggle">
+      <summary class="sidebar-label">에디션 목록</summary>
+      <div class="sidebar-drag-hint" id="sidebar-drag-hint">📂 에디션으로 드래그해서 기사 이동</div>
+      <div id="edition-list"></div>
+    </details>
     <button class="add-edition-btn" onclick="createNewEdition()">+ 새 에디션 추가</button>
     <button class="add-edition-btn upload" onclick="showJsonUpload()">↑ JSON으로 업로드</button>
   </aside>
@@ -268,7 +283,8 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 <dialog class="inbox-dialog" id="candidate-inbox" aria-labelledby="inbox-title">
   <header class="inbox-head"><h2 id="inbox-title">기사 후보함</h2><form method="dialog"><button class="btn btn-outline">닫기</button></form></header>
   <div class="inbox-body">
-    <p class="inbox-target" id="inbox-target"></p>
+    <div class="inbox-workspace" id="inbox-workspace">
+    <section class="inbox-candidates" aria-label="수집 기사">
     <div class="inbox-filters">
       <label>수집 주차<select id="inbox-week"></select></label>
       <label>분야<select id="inbox-topic"><option value="">전체</option><option value="hr">인사·노무</option><option value="it">IT·AI</option></select></label>
@@ -287,9 +303,22 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
       <label>RSS·Atom 파일 가져오기<input type="file" id="inbox-feed" accept=".rss,.atom,.xml,text/xml,application/xml"></label>
     </div>
     </details>
-    <div class="inbox-actions"><button type="button" class="btn btn-save" id="inbox-add">선택한 기사 추가</button></div>
-    <p class="inbox-status" id="inbox-status" role="status"></p>
     <ul class="inbox-list" id="inbox-list"></ul>
+    </section>
+    <section class="inbox-editor" aria-label="에디션 초안">
+      <label>추가할 에디션<select id="inbox-edition"></select></label>
+      <div class="inbox-actions"><button type="button" class="btn btn-save" id="inbox-add">선택한 기사 추가</button></div>
+      <h3>에디션 초안</h3>
+      <div id="inbox-draft"></div>
+      <button type="button" class="btn btn-outline" id="inbox-preview">독자 화면 미리보기</button>
+    </section>
+    </div>
+    <section class="inbox-reader" id="inbox-reader" aria-label="독자 화면 미리보기" hidden>
+      <header class="inbox-reader-banner"><div><h3>HR시그널</h3><p id="inbox-reader-title"></p></div><button type="button" class="btn btn-outline" id="inbox-back">편집으로 돌아가기</button></header>
+      <div class="inbox-reader-content" id="inbox-reader-content"></div>
+    </section>
+    <div class="inbox-actions" id="inbox-publish-actions" hidden><button type="button" class="btn btn-save" id="inbox-publish">저장 &amp; 발행</button></div>
+    <p class="inbox-status" id="inbox-status" role="status"></p>
   </div>
 </dialog>
 
@@ -407,6 +436,11 @@ const inboxStatus = document.getElementById('inbox-status');
 const inboxAdd = document.getElementById('inbox-add');
 const inboxWeek = document.getElementById('inbox-week');
 const inboxTopic = document.getElementById('inbox-topic');
+const inboxEdition = document.getElementById('inbox-edition');
+const inboxDraft = document.getElementById('inbox-draft');
+const inboxPreview = document.getElementById('inbox-preview');
+const inboxReader = document.getElementById('inbox-reader');
+const inboxPublish = document.getElementById('inbox-publish');
 const feedStatus = document.getElementById('inbox-feed-status');
 const excludedCandidateKey = 'hr-signal-excluded-candidates-v1';
 const selectedCandidates = new Map();
@@ -590,8 +624,7 @@ function renderCandidateRow(article, issue, blocked) {
 }
 
 function renderCandidateInbox(preferEditionWeek=false) {
-  const title = document.getElementById('f-title')?.value || '제목 없는 에디션';
-  document.getElementById('inbox-target').textContent = _currentKey ? '편집 중인 호 · ' + title : '사이드바에서 편집할 에디션을 먼저 선택하세요.';
+  updateInboxEditions();
   const weeks = listCandidateIssues();
   const allIssues = [...weeks.values()].flat();
   const validChoices = new Map(allIssues.map(issue => [issue.id, new Set(issue.articles.map(article => article.id))]));
@@ -629,7 +662,163 @@ function renderCandidateInbox(preferEditionWeek=false) {
     inboxList.append(empty);
   }
   updateCandidateSelection();
+  renderCandidateDraft();
 }
+
+function updateInboxEditions() {
+  const keys = [..._keys];
+  const current = _currentKey || _currentEditionKey || keys[0];
+  const placeholder = new Option('에디션 선택', '');
+  placeholder.disabled = true;
+  inboxEdition.replaceChildren(placeholder, ...keys.map(key => new Option(
+    (_data[key]?.title || key) + (key === _currentEditionKey ? ' · 이번 주 호' : ''), key
+  )));
+  inboxEdition.value = keys.includes(current) ? current : '';
+  inboxEdition.disabled = !keys.length;
+}
+
+function candidateDraftArticles() {
+  if (!candidateDrafts.has(_currentKey)) return [];
+  const published = (_data[_currentKey]?.sections || []).flatMap(section => section.articles || []);
+  const previous = new Set(published.map(article => candidateUrlKey(article.url) || article.title));
+  return _pool.filter(article => !previous.has(candidateUrlKey(article.url) || article.title));
+}
+
+function setCandidatePlacement(article, position) {
+  const index = _top5.findIndex(item => item?._id === article._id);
+  if (position === 'top5' && index === -1 && !_top5.includes(null)) {
+    inboxStatus.textContent = 'Top 5는 최대 5개까지 지정할 수 있습니다.';
+    renderCandidateDraft();
+    return;
+  }
+  if (position !== 'top5' && index !== -1) _top5[index] = null;
+  if (position !== 'pick' && _ep?._id === article._id) _ep = null;
+  if (position === 'top5' && index === -1) _top5[_top5.indexOf(null)] = {...article, badge:null};
+  if (position === 'pick') _ep = {...article};
+  saveAll(true);
+  renderPool();
+  renderSlots();
+  renderCandidateDraft();
+}
+
+function renderCandidateDraft() {
+  inboxDraft.replaceChildren();
+  for (const article of candidateDraftArticles()) {
+    const row = document.createElement('div');
+    row.className = 'inbox-draft-row';
+    const title = document.createElement('strong');
+    title.textContent = article.title;
+    const controls = document.createElement('div');
+    controls.className = 'inbox-actions';
+    const placement = document.createElement('select');
+    placement.setAttribute('aria-label', article.title + ' 노출 위치');
+    placement.add(new Option('분류별 기사', 'section'));
+    placement.add(new Option('이번 주 Top 5', 'top5'));
+    placement.add(new Option('Editor’s Pick', 'pick'));
+    placement.value = _ep?._id === article._id ? 'pick' : _top5.some(item => item?._id === article._id) ? 'top5' : 'section';
+    placement.addEventListener('change', () => setCandidatePlacement(article, placement.value));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-outline';
+    remove.textContent = '빼기';
+    remove.setAttribute('aria-label', article.title + ' 초안에서 빼기');
+    remove.addEventListener('click', () => {
+      _pool = _pool.filter(item => item._id !== article._id);
+      _top5 = _top5.map(item => item?._id === article._id ? null : item);
+      if (_ep?._id === article._id) _ep = null;
+      saveAll(true);
+      renderPool();
+      renderSlots();
+      renderCandidateInbox();
+      inboxStatus.textContent = '초안에서 기사를 뺐습니다.';
+    });
+    controls.append(placement, remove);
+    row.append(title, controls);
+    inboxDraft.append(row);
+  }
+  if (!inboxDraft.children.length) {
+    const empty = document.createElement('p');
+    empty.className = 'inbox-status';
+    empty.textContent = _currentKey ? '후보함에서 추가한 기사가 없습니다.' : '먼저 에디션을 선택하거나 새로 만들어 주세요.';
+    inboxDraft.append(empty);
+  }
+  inboxPreview.disabled = !candidateDrafts.has(_currentKey) || publishingEditions.has(_currentKey);
+}
+
+function showInboxPreview() {
+  const edition = buildEdition();
+  document.getElementById('inbox-reader-title').textContent =
+    [edition.title || '제목 없는 에디션', edition.period, '독자 화면 미리보기'].filter(Boolean).join(' · ');
+  const body = document.getElementById('inbox-reader-content');
+  body.replaceChildren();
+  if (edition.intro) {
+    const intro = document.createElement('p');
+    intro.textContent = edition.intro;
+    body.append(intro);
+  }
+  const sections = [
+    {title:'이번 주 Top 5',articles:edition.top5},
+    {title:'Editor’s Pick',articles:edition.editors_pick ? [edition.editors_pick] : []},
+    ...edition.sections
+  ];
+  for (const {title,articles} of sections) {
+    if (!articles.length) continue;
+    const heading = document.createElement('h4');
+    heading.textContent = title;
+    body.append(heading);
+    articles.forEach((article,index) => {
+      const row = document.createElement('div');
+      row.className = 'inbox-reader-row';
+      const url = candidateUrl(article.url);
+      const label = document.createElement(url ? 'a' : 'strong');
+      label.textContent = (title === '이번 주 Top 5' ? (index + 1) + '. ' : '') + article.title;
+      if (url) {
+        label.href = url;
+        label.target = '_blank';
+        label.rel = 'noopener noreferrer';
+      }
+      const meta = document.createElement('p');
+      meta.className = 'inbox-meta';
+      meta.textContent = [article.source, article.date].filter(Boolean).join(' · ');
+      row.append(label, meta);
+      body.append(row);
+    });
+  }
+  document.getElementById('inbox-workspace').hidden = true;
+  inboxReader.hidden = false;
+  document.getElementById('inbox-publish-actions').hidden = false;
+  inboxPublish.disabled = false;
+  document.getElementById('inbox-back').focus();
+}
+
+function closeInboxPreview() {
+  document.getElementById('inbox-workspace').hidden = false;
+  inboxReader.hidden = true;
+  document.getElementById('inbox-publish-actions').hidden = true;
+}
+
+inboxEdition.addEventListener('change', () => {
+  if (inboxEdition.value && inboxEdition.value !== _currentKey) selectEdition(inboxEdition.value);
+  inboxStatus.textContent = '';
+  renderCandidateInbox();
+});
+inboxPreview.addEventListener('click', showInboxPreview);
+document.getElementById('inbox-back').addEventListener('click', () => {
+  closeInboxPreview();
+  inboxPreview.focus();
+});
+inboxPublish.addEventListener('click', async () => {
+  inboxPublish.disabled = true;
+  const published = await saveAll();
+  if (published) {
+    closeInboxPreview();
+    renderCandidateInbox();
+    inboxStatus.textContent = '이 에디션을 발행했습니다.';
+  } else {
+    inboxPublish.disabled = false;
+    inboxStatus.textContent = '발행을 마치지 못했습니다. 초안을 보관했습니다.';
+  }
+});
 
 function updateCandidateSelection() {
   inboxAdd.disabled = !_currentKey || selectedCandidates.size === 0;
@@ -639,6 +828,9 @@ function updateCandidateSelection() {
 async function openCandidateInbox() {
   selectedCandidates.clear();
   inboxStatus.textContent = '';
+  closeInboxPreview();
+  const defaultEdition = _currentEditionKey || _keys[0];
+  if (!_currentKey && defaultEdition && _data[defaultEdition]) selectEdition(defaultEdition);
   renderCandidateInbox(true);
   candidateInbox.showModal();
   if (feedLoaded) return;
@@ -655,7 +847,7 @@ async function openCandidateInbox() {
       new Intl.DateTimeFormat('ko-KR', {dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(timestamp);
     const incomplete = Array.isArray(feed.incompleteSources) ? feed.incompleteSources : [];
     feedStatus.textContent = '수집 기준 ' + date + (incomplete.length ? ' · 일부 수집 실패 (' + incomplete.join(', ') + ')' : '');
-    renderCandidateInbox(true);
+    renderCandidateInbox(!inboxWeek.value);
   } catch {
     feedStatus.textContent = '자동 수집 목록을 불러오지 못했습니다. 직접 등록한 기사는 계속 사용할 수 있습니다.';
   }
@@ -732,11 +924,12 @@ inboxAdd.addEventListener('click', () => {
     inboxStatus.textContent = '편집 초안을 저장할 수 없습니다.';
     return;
   }
-  candidateInbox.close();
+  selectedCandidates.clear();
   renderPool();
   renderSlots();
   updateDraftNotice();
-  toast('선택한 기사 ' + chosen.length + '건을 편집 초안에 추가했습니다.');
+  renderCandidateInbox();
+  inboxStatus.textContent = '선택한 기사 ' + chosen.length + '건을 편집 초안에 추가했습니다.';
 });
 
 function updateDraftNotice() {
@@ -776,6 +969,11 @@ function cleanEditionUrls(ed) {
 function renderSidebar() {
   const list = document.getElementById('edition-list');
   list.innerHTML='';
+  if (candidateInbox.open && inboxReader.hidden) {
+    const defaultEdition = _currentEditionKey || _keys[0];
+    if (!_currentKey && defaultEdition && _data[defaultEdition]) selectEdition(defaultEdition);
+    renderCandidateInbox();
+  }
   (_keys||[]).forEach(k=>{
     const ed=_data[k];
     const isCurrent = k === window._currentEditionKey;
@@ -1361,8 +1559,9 @@ function saveAll(silent=false) {
       _keys = sortEditionKeys(_data);
       renderSidebar();
       toast(silent ? '✓ 자동 저장' : '✓ 저장되어 발행되었습니다!');
+      return true;
     })
-    .catch(err => toast('저장 실패: ' + err.message))
+    .catch(err => { toast('저장 실패: ' + err.message); return false; })
     .finally(() => publishingEditions.delete(key));
 }
 
