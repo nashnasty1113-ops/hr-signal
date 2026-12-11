@@ -220,37 +220,43 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-form label{display:grid;gap:3px;font-size:12px}
 .inbox-form input,.inbox-form select{width:100%;min-width:0;border:1px solid #D8D0C0;border-radius:4px;padding:6px;font:inherit;background:#fff}
 .inbox-actions label{display:grid;gap:3px;font-size:12px}.inbox-actions input{max-width:100%}
-.inbox-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-.inbox-filters{display:flex;gap:8px;flex-wrap:wrap}.inbox-filters label{display:grid;gap:3px;font-size:12px}
-.inbox-filters select{max-width:100%;border:1px solid #D8D0C0;border-radius:4px;padding:6px;background:#fff;color:inherit}
-.inbox-issue{padding:6px;border:1px solid #D8D0C0;border-radius:4px;background:#F8F4EB}
-.inbox-issue summary{padding:4px;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
-.inbox-issue .inbox-list{margin-top:4px}
-.inbox-empty{padding:10px;border:1px dashed #D8D0C0;font-size:12px;color:#654E36}
+.inbox-filters{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.inbox-filters label,.inbox-destination label{display:grid;gap:3px;font-size:12px}
+.inbox-filters select,.inbox-destination select,.inbox-table select{max-width:100%;border:1px solid #D8D0C0;border-radius:4px;padding:6px;background:#fff;color:inherit;font:inherit}
+.inbox-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inbox-destination{display:flex;align-items:end;gap:8px;flex-wrap:wrap;padding:12px;border:1px solid #D8D0C0;background:#F8F4EB}
+.inbox-destination label{flex:0 1 360px}
+.inbox-table-wrap{max-height:max(250px,calc(100dvh - 295px));overflow:auto;border:1px solid #D8D0C0;scrollbar-gutter:stable}
+.inbox-table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px;font-size:13px;background:#fff}
+.inbox-table :is(th,td){padding:8px 10px;border-bottom:1px solid #E8DFD0;text-align:left}
+.inbox-table thead th{position:sticky;top:0;z-index:1;background:#F3EBDD;font-size:12px;font-weight:600;white-space:nowrap}
+.inbox-table :is(th,td):first-child{width:38px;text-align:center}
+.inbox-table td:nth-child(n+3){white-space:nowrap}
+.inbox-table tbody tr:has(input:checked){background:#F6F1E7}
+.inbox-title-cell a{color:#2A2218;overflow-wrap:anywhere;text-decoration:none}
+.inbox-title-cell a:hover{text-decoration:underline}
+.inbox-title-cell select{display:block;margin-top:4px;font-size:11px;padding:3px 5px;width:min(100%,240px)}
+.inbox-table .inbox-empty{text-align:center;padding:18px;color:#654E36}
 .sidebar-menu{display:grid;gap:6px;margin:0 16px 15px}
 .sidebar-menu .add-edition-btn{width:100%;margin:0}
 .edition-history>summary{cursor:pointer;padding:9px 16px;font-size:11px;color:var(--ink-mid)}
 .edition-history>summary:hover{background:var(--cream-dark)}
 .edition-history[open] .edition-history-more,.edition-history:not([open]) .edition-history-less{display:none}
-.inbox-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.inbox-workspace{display:grid;min-width:0;gap:16px}
 .inbox-candidates,.inbox-editor{min-width:0;display:grid;align-content:start;gap:10px}
-.inbox-editor{align-self:start;border-left:1px solid #D8D0C0;padding-left:17px}
+.inbox-editor{border-top:1px solid #D8D0C0;padding-top:12px}
 .inbox-editor select,.inbox-draft-row select{max-width:100%;font:inherit;border:1px solid #D8D0C0;border-radius:4px;padding:5px;background:#fff;color:#2A2218}
-.inbox-editor>label{display:grid;gap:4px;font-size:12px}.inbox-editor h3{margin:0;font-size:14px}
+.inbox-editor h3{margin:0;font-size:14px}
 .inbox-draft-row,.inbox-reader-row{padding:8px 0;border-bottom:1px solid #D8D0C0;overflow-wrap:anywhere}
 .inbox-reader{border:1px solid #D8D0C0;background:#fffdf8}
 .inbox-reader-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 15px;background:#2A2218;color:#fffdf8}
 .inbox-reader-banner h3{margin:0;font:700 24px Georgia,serif}.inbox-reader-banner .btn{color:#fffdf8;border-color:#d8d0c0}
 .inbox-reader-content{padding:12px 15px}.inbox-reader-content h4{margin:10px 0 0;color:#9a361f}.inbox-reader-row a{color:#2A2218}
-@media(min-width:961px){#inbox-list{max-height:calc(100dvh - 248px);overflow-y:auto;scrollbar-gutter:stable}}
-@media(max-width:960px){.inbox-workspace{grid-template-columns:minmax(0,1fr)}.inbox-editor{border-left:0;border-top:1px solid #D8D0C0;padding:10px 0 0}}
 @media(max-width:660px){.admin-layout:has(>.inbox-panel:not([hidden])){flex-direction:column}.admin-layout:has(>.inbox-panel:not([hidden]))>.sidebar{width:100%}}
-.inbox-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;align-items:center;border:1px solid #D8D0C0;border-radius:4px;padding:7px}
-.inbox-row label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:start;overflow-wrap:anywhere}
 .inbox-meta{display:block;font-size:11px;color:#654E36}
-.inbox-target{font-size:12px}.inbox-status{font-size:12px;color:#654E36}
+.inbox-status{font-size:12px;color:#654E36}
 #candidate-draft-notice{margin:0;padding:6px 16px;background:#F3EBDD}
-@media(max-width:560px){.inbox-form{grid-template-columns:1fr}.inbox-row{grid-template-columns:minmax(0,1fr) auto}.inbox-row label{grid-column:1/-1}}
+@media(max-width:560px){.inbox-form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -290,15 +296,28 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
   </main>
 
   <main class="inbox-panel" id="candidate-inbox" aria-labelledby="inbox-title" hidden>
-  <header class="inbox-head"><h2 id="inbox-title" tabindex="-1">기사 후보함</h2><button type="button" class="btn btn-outline" id="inbox-return">에디션 편집으로</button></header>
+  <header class="inbox-head">
+    <h2 id="inbox-title" tabindex="-1">기사 후보함</h2>
+    <div class="inbox-header-actions">
+      <button type="button" class="btn btn-outline" id="inbox-return">에디션 편집으로</button>
+      <button type="button" class="btn btn-save" id="inbox-start-add" aria-controls="inbox-destination" aria-expanded="false" disabled>추가하기</button>
+    </div>
+  </header>
   <div class="inbox-body">
+    <p class="inbox-status" id="inbox-status" role="status"></p>
     <div class="inbox-workspace" id="inbox-workspace">
     <section class="inbox-candidates" aria-label="수집 기사">
-    <div class="inbox-filters">
+    <form class="inbox-filters" id="inbox-query">
       <label>수집 주차<select id="inbox-week"></select></label>
       <label>분야<select id="inbox-topic"><option value="">전체</option><option value="hr">인사·노무</option><option value="it">IT·AI</option></select></label>
+      <button type="submit" class="btn btn-outline">조회</button>
+    </form>
+    <div class="inbox-destination" id="inbox-destination" hidden>
+      <label>추가할 에디션<select id="inbox-edition"></select></label>
+      <button type="button" class="btn btn-outline" id="inbox-cancel-add">취소</button>
+      <button type="button" class="btn btn-save" id="inbox-add" disabled>초안에 추가</button>
     </div>
-    <p class="inbox-status" id="inbox-feed-status"></p>
+    <div class="inbox-actions"><p class="inbox-status" id="inbox-feed-status"></p><p class="inbox-status" id="inbox-selected-count" aria-live="polite"></p></div>
     <details><summary>직접 등록 또는 RSS 파일 가져오기</summary>
     <form class="inbox-form" id="inbox-form">
       <label>기사 제목<input name="title" required maxlength="300"></label>
@@ -312,12 +331,18 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
       <label>RSS·Atom 파일 가져오기<input type="file" id="inbox-feed" accept=".rss,.atom,.xml,text/xml,application/xml"></label>
     </div>
     </details>
-    <ul class="inbox-list" id="inbox-list"></ul>
+    <div class="inbox-table-wrap">
+      <table class="inbox-table" aria-label="수집 기사 목록">
+        <thead><tr>
+          <th scope="col"><input type="checkbox" id="inbox-select-all" aria-label="조회 목록 전체 선택"></th>
+          <th scope="col">기사 제목</th><th scope="col">분야</th><th scope="col">출처</th><th scope="col">발행일</th><th scope="col">관리</th>
+        </tr></thead>
+        <tbody id="inbox-list"></tbody>
+      </table>
+    </div>
     </section>
-    <section class="inbox-editor" aria-label="에디션 초안">
-      <label>추가할 에디션<select id="inbox-edition"></select></label>
-      <div class="inbox-actions"><button type="button" class="btn btn-save" id="inbox-add">선택한 기사 추가</button></div>
-      <h3>에디션 초안</h3>
+    <section class="inbox-editor" id="inbox-editor" aria-label="에디션 초안" hidden>
+      <h3 id="inbox-draft-title" tabindex="-1">에디션 초안</h3>
       <div id="inbox-draft"></div>
       <button type="button" class="btn btn-outline" id="inbox-preview">독자 화면 미리보기</button>
     </section>
@@ -327,7 +352,6 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
       <div class="inbox-reader-content" id="inbox-reader-content"></div>
     </section>
     <div class="inbox-actions" id="inbox-publish-actions" hidden><button type="button" class="btn btn-save" id="inbox-publish">저장 &amp; 발행</button></div>
-    <p class="inbox-status" id="inbox-status" role="status"></p>
   </div>
   </main>
 </div>
@@ -449,6 +473,11 @@ const inboxNav = document.getElementById('inbox-nav');
 const inboxList = document.getElementById('inbox-list');
 const inboxStatus = document.getElementById('inbox-status');
 const inboxAdd = document.getElementById('inbox-add');
+const inboxStartAdd = document.getElementById('inbox-start-add');
+const inboxDestination = document.getElementById('inbox-destination');
+const inboxSelectAll = document.getElementById('inbox-select-all');
+const inboxEditor = document.getElementById('inbox-editor');
+const inboxDraftTitle = document.getElementById('inbox-draft-title');
 const inboxWeek = document.getElementById('inbox-week');
 const inboxTopic = document.getElementById('inbox-topic');
 const inboxEdition = document.getElementById('inbox-edition');
@@ -459,6 +488,10 @@ const inboxPublish = document.getElementById('inbox-publish');
 const feedStatus = document.getElementById('inbox-feed-status');
 const excludedCandidateKey = 'hr-signal-excluded-candidates-v1';
 const selectedCandidates = new Map();
+const rowCandidates = new Map();
+const shownRepresentatives = new Map();
+let appliedWeek = null;
+let appliedTopic = '';
 let feedWeeks = [];
 let feedLoaded = false;
 
@@ -578,103 +611,110 @@ function listCandidateIssues() {
   return weeks;
 }
 
-function renderCandidateRow(article, issue, blocked) {
-  const row = document.createElement('li');
-  row.className = 'inbox-row';
-  const label = document.createElement('label');
+function excludeCandidate(article, issueId) {
+  if (article.automatic) {
+    const excluded = new Set(readInboxStorage(excludedCandidateKey, []));
+    excluded.add(article.id);
+    if (!keepInboxState(excludedCandidateKey, [...excluded])) {
+      inboxStatus.textContent = '후보 제외 내용을 저장할 수 없습니다.';
+      return;
+    }
+  } else {
+    const next = candidates.filter(item => item.id !== article.id);
+    if (!keepInboxState(candidateStorageKey, next)) {
+      inboxStatus.textContent = '후보 제외 내용을 저장할 수 없습니다.';
+      return;
+    }
+    candidates = next;
+  }
+  if (selectedCandidates.get(issueId)?.id === article.id) selectedCandidates.delete(issueId);
+  renderCandidateInbox();
+  inboxStatus.textContent = '후보함에서 제외했습니다.';
+}
+
+function renderCandidateRow(issue, articles) {
+  let article = articles.find(item => item.id === shownRepresentatives.get(issue.id)) || articles[0];
+  const row = document.createElement('tr');
   const input = document.createElement('input');
   input.type = 'checkbox';
-  input.disabled = blocked;
-  input.checked = selectedCandidates.get(issue.id)?.id === article.id;
-  input.addEventListener('change', () => {
-    if (input.checked) selectedCandidates.set(issue.id, article);
-    else selectedCandidates.delete(issue.id);
-    for (const checkbox of row.parentElement.querySelectorAll('input[type=checkbox]')) {
-      if (checkbox !== input) checkbox.checked = false;
-    }
-    updateCandidateSelection();
-  });
-
-  const caption = document.createElement('span');
-  caption.textContent = article.title;
-  const meta = document.createElement('small');
-  meta.className = 'inbox-meta';
-  meta.textContent = [article.source, article.date, article.category].filter(Boolean).join(' · ');
-  caption.append(meta);
-  label.append(input, caption);
-
-  const source = document.createElement('a');
-  source.className = 'btn btn-outline';
-  source.href = article.url;
-  source.target = '_blank';
-  source.rel = 'noopener noreferrer';
-  source.textContent = '원문';
+  const selection = row.insertCell();
+  selection.append(input);
+  const title = row.insertCell();
+  title.className = 'inbox-title-cell';
+  const link = document.createElement('a');
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  title.append(link);
+  const topic = row.insertCell();
+  const source = row.insertCell();
+  const date = row.insertCell();
+  const actions = row.insertCell();
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'btn btn-outline';
   remove.textContent = '제외';
-  remove.setAttribute('aria-label', article.title + ' 후보 제외');
-  remove.addEventListener('click', () => {
-    if (article.automatic) {
-      const excluded = new Set(readInboxStorage(excludedCandidateKey, []));
-      excluded.add(article.id);
-      if (!keepInboxState(excludedCandidateKey, [...excluded])) {
-        inboxStatus.textContent = '후보 제외 내용을 저장할 수 없습니다.';
-        return;
-      }
-    } else {
-      const next = candidates.filter(item => item.id !== article.id);
-      if (!keepInboxState(candidateStorageKey, next)) {
-        inboxStatus.textContent = '후보 제외 내용을 저장할 수 없습니다.';
-        return;
-      }
-      candidates = next;
-    }
-    if (selectedCandidates.get(issue.id)?.id === article.id) selectedCandidates.delete(issue.id);
-    renderCandidateInbox();
-    inboxStatus.textContent = '후보함에서 제외했습니다.';
+  actions.append(remove);
+  remove.addEventListener('click', () => excludeCandidate(article, issue.id));
+
+  function updateRow() {
+    rowCandidates.set(issue.id, {article, input});
+    input.setAttribute('aria-label', article.title + ' 선택');
+    input.checked = selectedCandidates.get(issue.id)?.id === article.id;
+    link.textContent = article.title;
+    link.href = article.url;
+    topic.textContent = (article.topic || (article.category === 'AI/디지털HR' ? 'it' : 'hr')) === 'it' ? 'IT·AI' : '인사·노무';
+    source.textContent = article.source || '—';
+    date.textContent = article.date || '—';
+    remove.setAttribute('aria-label', article.title + ' 후보 제외');
+  }
+  input.addEventListener('change', () => {
+    if (input.checked) selectedCandidates.set(issue.id, article);
+    else selectedCandidates.delete(issue.id);
+    updateCandidateSelection();
   });
-  row.append(label, source, remove);
+  if (articles.length > 1) {
+    const alternative = document.createElement('select');
+    alternative.setAttribute('aria-label', '관련 보도 ' + articles.length + '건 중 대표 기사 선택');
+    for (const item of articles) alternative.add(new Option(item.source + ' · ' + item.title, item.id));
+    alternative.value = article.id;
+    alternative.addEventListener('change', () => {
+      article = articles.find(item => item.id === alternative.value);
+      shownRepresentatives.set(issue.id, article.id);
+      if (selectedCandidates.has(issue.id)) selectedCandidates.set(issue.id, article);
+      updateRow();
+      updateCandidateSelection();
+    });
+    title.append(alternative);
+  }
+  updateRow();
   return row;
 }
 
-function renderCandidateInbox(preferEditionWeek=false) {
-  updateInboxEditions();
+function renderCandidateInbox() {
+  if (!inboxDestination.hidden) updateInboxEditions();
   const weeks = listCandidateIssues();
-  const allIssues = [...weeks.values()].flat();
-  const validChoices = new Map(allIssues.map(issue => [issue.id, new Set(issue.articles.map(article => article.id))]));
-  for (const [id,selected] of selectedCandidates) {
-    if (!validChoices.get(id)?.has(selected.id)) selectedCandidates.delete(id);
-  }
-  const selectedWeek = preferEditionWeek ? startOfCandidateWeek(document.getElementById('f-period-start')?.value || '') : inboxWeek.value;
   const dates = [...weeks.keys()].sort().reverse();
+  const pendingWeek = inboxWeek.value;
+  if (appliedWeek === null && dates.length) appliedWeek = dates[0];
   inboxWeek.replaceChildren(...dates.map(start => new Option(candidateWeekLabel(start), start)));
-  if (weeks.has(selectedWeek) && (selectedWeek || !preferEditionWeek)) inboxWeek.value = selectedWeek;
-  const visibleIssues = (weeks.get(inboxWeek.value) || []).filter(issue => !inboxTopic.value || issue.topics.has(inboxTopic.value));
-  const alreadyInEdition = _currentKey ? editionArticleLinks() : new Set();
+  if (pendingWeek && weeks.has(pendingWeek)) inboxWeek.value = pendingWeek;
+  else if (weeks.has(appliedWeek)) inboxWeek.value = appliedWeek;
+  const visibleIssues = weeks.get(appliedWeek) || [];
+  rowCandidates.clear();
   inboxList.replaceChildren();
   for (const issue of visibleIssues) {
-    const label = [...issue.topics].map(topic => topic === 'it' ? 'IT·AI' : '인사·노무').join(' / ');
-    const included = issue.articles.some(article => alreadyInEdition.has(candidateUrlKey(article.url)));
-    const blocked = !_currentKey || included || publishingEditions.has(_currentKey);
-    const item = document.createElement('li');
-    const details = document.createElement('details');
-    details.className = 'inbox-issue';
-    details.open = issue.articles.length === 1 || selectedCandidates.has(issue.id);
-    const summary = document.createElement('summary');
-    summary.textContent = [label, issue.articles[0].title, issue.articles.length + '건', included && '이 호에 추가됨'].filter(Boolean).join(' · ');
-    const articles = document.createElement('ul');
-    articles.className = 'inbox-list';
-    articles.append(...issue.articles.map(article => renderCandidateRow(article, issue, blocked)));
-    details.append(summary, articles);
-    item.append(details);
-    inboxList.append(item);
+    const articles = appliedTopic ? issue.articles.filter(article =>
+      (article.topic || (article.category === 'AI/디지털HR' ? 'it' : 'hr')) === appliedTopic) : issue.articles;
+    if (articles.length) inboxList.append(renderCandidateRow(issue, articles));
   }
-  if (!visibleIssues.length) {
-    const empty = document.createElement('li');
+  for (const [id,article] of selectedCandidates) {
+    if (rowCandidates.get(id)?.article.id !== article.id) selectedCandidates.delete(id);
+  }
+  if (!rowCandidates.size) {
+    const empty = inboxList.insertRow().insertCell();
+    empty.colSpan = 6;
     empty.className = 'inbox-empty';
-    empty.textContent = '이 주차와 분야에 표시할 후보가 없습니다.';
-    inboxList.append(empty);
+    empty.textContent = '조회 조건에 맞는 후보가 없습니다.';
   }
   updateCandidateSelection();
   renderCandidateDraft();
@@ -682,7 +722,7 @@ function renderCandidateInbox(preferEditionWeek=false) {
 
 function updateInboxEditions() {
   const keys = [..._keys];
-  const current = _currentKey || _currentEditionKey || keys[0];
+  const current = inboxEdition.value || _currentKey || _currentEditionKey || keys[0];
   const placeholder = new Option('에디션 선택', '');
   placeholder.disabled = true;
   inboxEdition.replaceChildren(placeholder, ...keys.map(key => new Option(
@@ -690,6 +730,7 @@ function updateInboxEditions() {
   )));
   inboxEdition.value = keys.includes(current) ? current : '';
   inboxEdition.disabled = !keys.length;
+  inboxAdd.disabled = !inboxEdition.value || !selectedCandidates.size;
 }
 
 function candidateDraftArticles() {
@@ -717,6 +758,8 @@ function setCandidatePlacement(article, position) {
 }
 
 function renderCandidateDraft() {
+  inboxEditor.hidden = !candidateDrafts.has(_currentKey);
+  inboxDraftTitle.textContent = (document.getElementById('f-title')?.value || '선택한 에디션') + ' 초안';
   inboxDraft.replaceChildren();
   for (const article of candidateDraftArticles()) {
     const row = document.createElement('div');
@@ -800,6 +843,7 @@ function showInboxPreview() {
     });
   }
   document.getElementById('inbox-workspace').hidden = true;
+  inboxStartAdd.hidden = true;
   inboxReader.hidden = false;
   document.getElementById('inbox-publish-actions').hidden = false;
   inboxPublish.disabled = false;
@@ -808,14 +852,37 @@ function showInboxPreview() {
 
 function closeInboxPreview() {
   document.getElementById('inbox-workspace').hidden = false;
+  inboxStartAdd.hidden = false;
   inboxReader.hidden = true;
   document.getElementById('inbox-publish-actions').hidden = true;
 }
 
 inboxEdition.addEventListener('change', () => {
-  if (inboxEdition.value && inboxEdition.value !== _currentKey) selectEdition(inboxEdition.value);
-  inboxStatus.textContent = '';
-  renderCandidateInbox();
+  inboxAdd.disabled = !inboxEdition.value || !selectedCandidates.size;
+});
+inboxStartAdd.addEventListener('click', () => {
+  inboxDestination.hidden = false;
+  inboxStartAdd.setAttribute('aria-expanded', 'true');
+  updateInboxEditions();
+  if (inboxEdition.disabled) inboxStatus.textContent = '먼저 새 에디션을 추가해 주세요.';
+  else inboxEdition.focus();
+});
+function closeInboxDestination() {
+  inboxDestination.hidden = true;
+  inboxStartAdd.setAttribute('aria-expanded', 'false');
+}
+document.getElementById('inbox-cancel-add').addEventListener('click', () => {
+  closeInboxDestination();
+  inboxStartAdd.focus();
+});
+inboxSelectAll.addEventListener('change', () => {
+  const checked = inboxSelectAll.checked;
+  for (const [id, row] of rowCandidates) {
+    row.input.checked = checked;
+    if (checked) selectedCandidates.set(id, row.article);
+    else selectedCandidates.delete(id);
+  }
+  updateCandidateSelection();
 });
 inboxPreview.addEventListener('click', showInboxPreview);
 document.getElementById('inbox-back').addEventListener('click', () => {
@@ -836,8 +903,14 @@ inboxPublish.addEventListener('click', async () => {
 });
 
 function updateCandidateSelection() {
-  inboxAdd.disabled = !_currentKey || selectedCandidates.size === 0;
-  inboxAdd.textContent = selectedCandidates.size ? '선택한 기사 ' + selectedCandidates.size + '건 추가' : '선택한 기사 추가';
+  const count = selectedCandidates.size;
+  inboxSelectAll.disabled = !rowCandidates.size;
+  inboxSelectAll.checked = rowCandidates.size > 0 && count === rowCandidates.size;
+  inboxSelectAll.indeterminate = count > 0 && count < rowCandidates.size;
+  inboxStartAdd.disabled = !count;
+  inboxAdd.disabled = !count || !inboxEdition.value;
+  document.getElementById('inbox-selected-count').textContent = '조회 ' + rowCandidates.size + '건 · 선택 ' + count + '건';
+  if (!count) closeInboxDestination();
 }
 
 function showEditionEditor() {
@@ -859,7 +932,13 @@ async function openCandidateInbox() {
     return;
   }
   selectedCandidates.clear();
+  shownRepresentatives.clear();
+  appliedWeek = null;
+  appliedTopic = '';
+  inboxTopic.value = '';
+  inboxWeek.replaceChildren();
   inboxStatus.textContent = '';
+  closeInboxDestination();
   closeInboxPreview();
   const defaultEdition = _currentEditionKey || _keys[0];
   if (!_currentKey && defaultEdition && _data[defaultEdition]) selectEdition(defaultEdition);
@@ -868,7 +947,7 @@ async function openCandidateInbox() {
   candidateInbox.hidden = false;
   inboxNav.setAttribute('aria-pressed', 'true');
   document.getElementById('inbox-title').focus();
-  renderCandidateInbox(true);
+  renderCandidateInbox();
   if (feedLoaded) return;
   feedStatus.textContent = '자동 수집 목록을 불러오는 중입니다.';
   try {
@@ -883,14 +962,23 @@ async function openCandidateInbox() {
       new Intl.DateTimeFormat('ko-KR', {dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(timestamp);
     const incomplete = Array.isArray(feed.incompleteSources) ? feed.incompleteSources : [];
     feedStatus.textContent = '수집 기준 ' + date + (incomplete.length ? ' · 일부 수집 실패 (' + incomplete.join(', ') + ')' : '');
-    renderCandidateInbox(!inboxWeek.value);
+    renderCandidateInbox();
   } catch {
     feedStatus.textContent = '자동 수집 목록을 불러오지 못했습니다. 직접 등록한 기사는 계속 사용할 수 있습니다.';
   }
 }
 
-inboxWeek.addEventListener('change', () => renderCandidateInbox());
-inboxTopic.addEventListener('change', () => renderCandidateInbox());
+document.getElementById('inbox-query').addEventListener('submit', event => {
+  event.preventDefault();
+  appliedWeek = inboxWeek.value;
+  appliedTopic = inboxTopic.value;
+  selectedCandidates.clear();
+  shownRepresentatives.clear();
+  closeInboxDestination();
+  inboxStatus.textContent = '';
+  renderCandidateInbox();
+  document.querySelector('.inbox-table-wrap').scrollTop = 0;
+});
 
 document.getElementById('inbox-category').replaceChildren(...['기타', ...SEC_CATS.filter(category => category !== '기타')]
   .map(category => new Option(category, category)));
@@ -936,7 +1024,9 @@ document.getElementById('inbox-feed').addEventListener('change', async event => 
 });
 
 inboxAdd.addEventListener('click', () => {
-  if (!_currentKey || publishingEditions.has(_currentKey)) return;
+  const target = inboxEdition.value;
+  if (!target || !_data[target] || publishingEditions.has(target)) return;
+  if (target !== _currentKey) selectEdition(target);
   const existing = editionArticleLinks();
   const issues = new Map([...listCandidateIssues().values()].flat().map(issue => [issue.id, issue]));
   const chosen = [];
@@ -948,7 +1038,11 @@ inboxAdd.addEventListener('click', () => {
     existing.add(candidateUrlKey(article.url));
     chosen.push({...article, _id: generateId(), sub: '', summary: '', points: [], tags: []});
   }
-  if (!chosen.length) return;
+  if (!chosen.length) {
+    inboxStatus.textContent = '이 호에 추가할 새 기사가 없습니다. 이미 들어 있는 이슈를 확인해 주세요.';
+    return;
+  }
+  const requestedCount = selectedCandidates.size;
   const key = _currentKey;
   const previous = candidateDrafts.get(key);
   _pool.push(...chosen);
@@ -961,11 +1055,16 @@ inboxAdd.addEventListener('click', () => {
     return;
   }
   selectedCandidates.clear();
+  closeInboxDestination();
   renderPool();
   renderSlots();
   updateDraftNotice();
   renderCandidateInbox();
-  inboxStatus.textContent = '선택한 기사 ' + chosen.length + '건을 편집 초안에 추가했습니다.';
+  const duplicates = requestedCount - chosen.length;
+  inboxStatus.textContent = chosen.length + '건을 에디션 초안에 추가했습니다.' +
+    (duplicates ? ' 이미 포함된 이슈 ' + duplicates + '건은 추가하지 않았습니다.' : '');
+  inboxDraftTitle.focus();
+  inboxDraftTitle.scrollIntoView({block:'nearest'});
 });
 
 function updateDraftNotice() {
