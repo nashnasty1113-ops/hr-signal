@@ -57,7 +57,45 @@ $categoryRules = [ordered]@{
     }
 }
 
-function Get-ArticleClassification([string]$Title, [string]$Summary='') {
+function Get-FocusedClassification([string]$Title, [string]$Summary, [string]$Source) {
+    $lead = $Summary.Substring(0, [Math]::Min(360, $Summary.Length))
+    $employmentTerms = '휴게시간|연장근로|난임치료휴가|육아기.{0,12}단축|직장\s*내\s*성희롱'
+    $law = '(?:개정\s*(?:근로기준법|노동관계법)|(?:근로기준법|노동관계법).{0,25}(?:개정|시행)|시행.{0,90}개정사항|법정\s*연장근로.{0,12}(?:한도|초과))'
+    if ("$Title $lead" -match $employmentTerms -and ($Title -match $law -or $lead -match $law)) {
+        return @{ category='노동법'; reason='휴게·휴가·연장근로의 법령 시행 또는 법정 한도' }
+    }
+
+    $agencyLead = '^(?:.{0,32})?(?:고용노동부|고용부)(?:\s*장관)?[이가은는]?\s*.{0,35}(?:불시\s*점검|현장\s*점검|예방수칙.{0,12}(?:게시|배포|안내))'
+    if (($Title -match '불시\s*점검|현장\s*점검|예방수칙') -and
+        ($lead -match $agencyLead -or ($Source -eq '고용노동부' -and
+            $Title -match '(?:한랭질환|미세먼지|산재|산업재해).{0,25}예방수칙.{0,15}(?:게시|안내|배포)'))) {
+        return @{ category='고용노동부 정책 및 인사동향'; reason='고용노동부의 산업안전 예방 안내 또는 현장점검' }
+    }
+
+    $aiSelection = 'AI\s*(?:기반\s*)?(?:면접|채용\s*평가|지원자\s*평가|서류\s*심사)|(?:면접|채용\s*평가|지원자\s*평가).{0,15}(?:에\s*AI|AI\s*도입)'
+    $hiring = '채용\s*전환형\s*인턴\s*모집|채용\s*소식\s*발표|(?:신입|경력|보안|기술)\s*(?:인력|인재)?\s*채용|(?:인력|인재)\s*채용'
+    $hiringEvidence = '채용\s*(?:공고|을|과|에|전형)|신입\s*(?:채용|직원)|인력\s*채용'
+    $focusedMatches = @(
+        if (($Title -match $hiring -or ($Title -match '인재\s*확보.{0,8}나선다' -and $lead -match $hiringEvidence)) -and
+            "$Title $lead" -notmatch $aiSelection) {
+            @{ category='채용/퇴직'; reason='인력 모집·채용 공고가 기사 주제' }
+        }
+        if ($Title -match '(?:노조|노동조합)\s*(?:출범|설립|창립)' -and $lead -match '노조|노동조합') {
+            @{ category='노사관계'; reason='노동조합 출범·설립이 기사 주제' }
+        }
+        if ($Title -match '(?:매니징\s*디렉터|본부장|사업부장).{0,12}(?:승진\s*임명|승진|임명)' -and
+            $Title -notmatch '(?:후보|내정|전망|예정)') {
+            @{ category='조직/문화'; reason='직책과 승진·임명이 제목에서 확인됨' }
+        }
+        if ($Title -match '가족친화.{0,12}인증' -and
+            $lead -match '(?:임직원|직원).{0,55}(?:주\s*\d{1,2}\s*시간\s*근무제|공통연차|공통\s*휴가).{0,16}(?:도입|운영|시행)') {
+            @{ category='보상/복리후생'; reason='인증과 함께 직원에게 적용한 근무·복지 제도가 확인됨' }
+        }
+    )
+    if ($focusedMatches.Count -eq 1) { return $focusedMatches[0] }
+}
+
+function Get-ArticleClassification([string]$Title, [string]$Summary='', [string]$Source='') {
     $titleText = $Title.Normalize([Text.NormalizationForm]::FormKC)
     $summaryText = $Summary.Normalize([Text.NormalizationForm]::FormKC)
     $sectorMentioned = $titleText -match $sectorNames -or $summaryText -match $sectorNames
@@ -99,6 +137,15 @@ function Get-ArticleClassification([string]$Title, [string]$Summary='') {
     if ($best.score -lt 4 -or $best.score - $ranked[1].score -lt 2) {
         $generalIt = $best.score -lt 4 -and $titleText -match $technologyTopic -and
             "$titleText $summaryText" -notmatch $hrContext
+        if (!$generalIt) {
+            $focused = Get-FocusedClassification $titleText $summaryText $Source
+            if ($focused) {
+                return [pscustomobject]@{
+                    category=$focused.category; reviewNeeded=$false
+                    classificationReason=$focused.reason; generalIt=$false
+                }
+            }
+        }
         $reason = if ($generalIt) { '일반 기술·제품 동향' }
             elseif ($best.score -ge 4) { '여러 카테고리의 근거가 비슷함' }
             else { '제목·요약의 분류 근거 부족' }

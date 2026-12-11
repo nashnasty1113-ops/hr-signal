@@ -69,7 +69,7 @@ function Read-Feed($Feed, [DateTimeOffset]$Now) {
         if (!$summary) { $summary = Get-FeedText $item 'summary' }
         $summary = ([string][Net.WebUtility]::HtmlDecode($summary) -replace '<[^>]*>', ' ' -replace '\s+', ' ').Trim()
         if ($summary.Length -gt 1600) { $summary = $summary.Substring(0,1600) }
-        $classification = Get-ArticleClassification $title $summary
+        $classification = Get-ArticleClassification $title $summary $Feed.Source
         [pscustomobject]@{
             title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$classification.category
             reviewNeeded=$classification.reviewNeeded
