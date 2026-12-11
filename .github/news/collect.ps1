@@ -5,13 +5,13 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'classify.ps1')
 $feeds = @(
-    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr' }
-    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it' }
+    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Section='정책자료' }
+    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr'; Section='인사' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr'; Section='기업문화' }
+    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Section='채용' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Section='AI' }
+    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Section='소프트웨어' }
 )
 
 function Get-ArticleKey([string]$Link) {
@@ -172,6 +172,7 @@ if (!$successes -and !$articles.Count) { throw 'No RSS feeds responded and no pr
 
 [pscustomobject]@{
     version=1; collectedAt=$now.ToString('o'); incompleteSources=@($failures | Sort-Object)
+    sources=@($feeds | ForEach-Object { @{name=$_.Source; section=$_.Section; url=$_.Url} })
     weeks=@(Group-WeeklyArticles $articles.Values)
 } | ConvertTo-Json -Depth 10 -Compress | Set-Content -LiteralPath $OutputPath -Encoding utf8
 Write-Output "Candidate feed contains $($articles.Count) articles."

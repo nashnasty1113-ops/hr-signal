@@ -215,6 +215,16 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-head,.inbox-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .inbox-head{background:inherit;padding:13px 18px;border-bottom:1px solid #D8D0C0}
 .inbox-head h2{margin:0;font-size:18px}
+.inbox-heading{display:flex;align-items:center;gap:8px}
+.inbox-guide{position:relative;color:#4D3F31}
+.inbox-guide-button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid #887763;border-radius:50%;background:#fff;color:inherit;font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:help}
+.inbox-guide-tip{display:none;position:absolute;z-index:3;top:100%;left:-36px;width:min(320px,calc(100vw - 64px));padding:10px 12px;border:1px solid #D8D0C0;border-radius:4px;background:#fffdf8;box-shadow:0 2px 10px #2a221822;font-size:12px;line-height:1.55}
+.inbox-guide:hover .inbox-guide-tip,.inbox-guide:focus-within .inbox-guide-tip,.inbox-guide-button[aria-expanded="true"] + .inbox-guide-tip{display:block}
+.inbox-guide.dismissed .inbox-guide-tip{display:none}
+.inbox-sources{margin:5px 0 10px;font-size:12px}
+.inbox-sources summary{width:fit-content;cursor:pointer;color:#28557C;font-weight:600}
+.inbox-sources ul{margin:4px 0 0;padding-left:20px;line-height:1.7}
+.inbox-sources a{color:#28557C}
 .inbox-body{display:grid;gap:13px;padding:16px 18px}.inbox-body p{margin:0}
 .inbox-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .inbox-form label{display:grid;gap:3px;font-size:12px}
@@ -305,9 +315,14 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 
   <main class="inbox-panel" id="candidate-inbox" aria-labelledby="inbox-title" hidden>
   <header class="inbox-head">
-    <h2 id="inbox-title" tabindex="-1">기사 후보함</h2>
+    <div class="inbox-heading">
+      <h2 id="inbox-title" tabindex="-1">기사 후보함</h2>
+      <div class="inbox-guide" id="inbox-guide">
+        <button class="inbox-guide-button" type="button" aria-label="카테고리 분류 기준" aria-describedby="inbox-guide-tip" aria-expanded="false">?</button>
+        <div class="inbox-guide-tip" id="inbox-guide-tip">기사 제목과 RSS 요약의 핵심 표현을 보고 기존 11개 카테고리로 분류합니다. 식품·유통 기업의 인사 사례는 해당 카테고리를 우선합니다. 근거가 약하거나 여러 분류가 겹치면 ‘기타 · 검토 필요’로 표시합니다. 기사 목록에서 분류를 수정할 수 있습니다.</div>
+      </div>
+    </div>
     <div class="inbox-header-actions">
-      <button type="button" class="btn btn-outline" id="inbox-return">에디션 편집으로</button>
       <button type="button" class="btn btn-save" id="inbox-start-add" aria-controls="inbox-destination" aria-expanded="false" disabled>추가하기</button>
     </div>
   </header>
@@ -327,6 +342,10 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
       <button type="button" class="btn btn-save" id="inbox-add" disabled>초안에 추가</button>
     </div>
     <div class="inbox-actions"><p class="inbox-status" id="inbox-feed-status"></p><p class="inbox-status" id="inbox-selected-count" aria-live="polite"></p></div>
+    <details class="inbox-sources" id="inbox-sources" hidden>
+      <summary>RSS 수집 출처</summary>
+      <ul></ul>
+    </details>
     <details><summary>직접 등록 또는 RSS 파일 가져오기</summary>
     <form class="inbox-form" id="inbox-form">
       <label>기사 제목<input name="title" required maxlength="300"></label>
@@ -894,10 +913,43 @@ function showEditionEditor() {
   updateDraftNotice();
 }
 
-document.getElementById('inbox-return').addEventListener('click', () => {
-  showEditionEditor();
-  inboxNav.focus();
+const inboxGuide = document.getElementById('inbox-guide');
+const inboxGuideButton = inboxGuide.querySelector('button');
+inboxGuideButton.addEventListener('click', () => {
+  const open = inboxGuideButton.getAttribute('aria-expanded') !== 'true';
+  inboxGuideButton.setAttribute('aria-expanded', String(open));
+  inboxGuide.classList.toggle('dismissed', !open);
 });
+inboxGuide.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  inboxGuideButton.setAttribute('aria-expanded', 'false');
+  inboxGuide.classList.add('dismissed');
+});
+inboxGuide.addEventListener('pointerenter', () => inboxGuide.classList.remove('dismissed'));
+inboxGuideButton.addEventListener('focus', () => inboxGuide.classList.remove('dismissed'));
+document.addEventListener('click', event => {
+  if (!inboxGuide.contains(event.target)) inboxGuideButton.setAttribute('aria-expanded', 'false');
+});
+
+function renderInboxSources(sources) {
+  if (!Array.isArray(sources)) return;
+  const details = document.getElementById('inbox-sources');
+  const list = details.querySelector('ul');
+  list.replaceChildren();
+  for (const source of sources) {
+    const url = candidateUrl(source?.url);
+    if (!url || !source.name) continue;
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = source.name + (source.section ? ' · ' + source.section : '');
+    item.append(link);
+    list.append(item);
+  }
+  details.hidden = !list.childElementCount;
+}
 
 async function openCandidateInbox() {
   if (!candidateInbox.hidden) {
@@ -931,6 +983,7 @@ async function openCandidateInbox() {
     const feed = await response.json();
     if (feed.version !== 1 || !Array.isArray(feed.weeks)) throw Error('Invalid candidate feed');
     feedWeeks = feed.weeks;
+    renderInboxSources(feed.sources);
     feedLoaded = true;
     const timestamp = new Date(feed.collectedAt);
     const date = Number.isNaN(timestamp.valueOf()) ? '' :
