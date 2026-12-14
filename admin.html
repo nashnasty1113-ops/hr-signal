@@ -235,7 +235,11 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-keyword-fields label{display:grid;gap:4px;font-weight:600}
 .inbox-keyword-fields textarea{width:100%;resize:vertical;color:var(--ink);background:#fff;border:1px solid #D8D0C0;border-radius:4px;padding:6px;font:inherit;font-weight:400}
 .inbox-subnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.inbox-subnav [aria-pressed="true"]{background:#F3EBDD;color:#2A2218;border-color:#887763}
+.inbox-subnav .btn{min-height:44px;padding:8px 16px;background:#fff;color:#2A2218;border:1px solid #786955;font-size:13px;font-weight:700}
+.inbox-subnav .btn:hover{background:#EDE3D4;opacity:1}
+.inbox-subnav .btn[aria-pressed="true"]{background:#3F2F25;color:#fff;border-color:#3F2F25;box-shadow:inset 0 -3px #D5AB6F}
+.inbox-subnav .btn[aria-pressed="true"]:hover{background:#523D30}
+.inbox-subnav .btn:focus-visible{outline:2px solid #3F2F25;outline-offset:3px}
 .inbox-rss-settings{display:grid;gap:14px;margin:0 auto 0 0;width:100%;max-width:1040px}
 .inbox-settings-card{display:grid;gap:9px;border:1px solid #D8D0C0;border-radius:6px;background:#fff;padding:14px;font-size:12px}
 .inbox-settings-card h3{margin:0;color:#2A2218;font-size:15px}
