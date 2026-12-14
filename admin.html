@@ -662,7 +662,7 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
   </div>
 </div>
 
-<script type="module" src="./rss-keywords-admin.mjs"></script>
+<script type="module" src="./rss-keywords-admin.mjs?v=2"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getDatabase, ref, onValue, set, remove, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -1175,7 +1175,7 @@ async function openCandidateInbox() {
   feedStatus.textContent = '자동 수집 목록을 불러오는 중입니다.';
   let rssSettings;
   try {
-    rssSettings = await import('./rss-keywords-admin.mjs');
+    rssSettings = await import('./rss-keywords-admin.mjs?v=2');
     const response = await fetch('./candidate-feed.json', {cache: 'no-cache', signal: AbortSignal.timeout(7000)});
     if (!response.ok) throw Error('Candidate feed unavailable');
     const feed = await response.json();
