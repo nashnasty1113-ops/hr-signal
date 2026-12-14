@@ -29,6 +29,15 @@ function Read-KeywordSettings([string]$Path) {
     }
     if ($seen.Count + [int]$hasHeadlineMarker -eq 0) { throw 'At least one RSS keyword is required.' }
     $normalized.HeadlineMarker = $hasHeadlineMarker
+    if ($settings.PSObject.Properties['enabledSources']) {
+        $ids = $settings.enabledSources
+        if ($ids -isnot [array] -or $ids.Count -gt 40) { throw 'Invalid enabled RSS source list.' }
+        foreach ($id in $ids) {
+            if ($id -isnot [string] -or $id -cnotmatch '^[a-z][a-z0-9-]{0,63}$') { throw 'Invalid RSS source ID.' }
+        }
+        if (@($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw 'Duplicate RSS source ID.' }
+        $normalized.EnabledSources = $ids
+    }
     $normalized
 }
 

@@ -7,16 +7,16 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'classify.ps1')
 . (Join-Path $PSScriptRoot 'rss-keywords.ps1')
 $keywordSettings = Read-KeywordSettings (Join-Path $PSScriptRoot '../../rss-keywords.json')
-$feeds = @(
-    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Section='정책자료' }
-    @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr'; Section='인사' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr'; Section='기업문화' }
-    @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Section='채용' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Section='AI' }
-    @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Section='소프트웨어' }
-    @{ Source='식품외식경제'; Url='https://www.foodbank.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사'; KeywordFilter=$true }
-    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/lawinfo.do'; Topic='hr'; Section='입법·행정예고'; KeywordFilter=$true }
+$standardFeeds = @(
+    @{ Id='moel-policy'; Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Section='정책자료' }
+    @{ Id='labortoday'; Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사' }
+    @{ Id='newswire-appointments'; Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/105'; Topic='hr'; Section='인사' }
+    @{ Id='newswire-culture'; Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/108'; Topic='hr'; Section='기업문화' }
+    @{ Id='newswire-hiring'; Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Section='채용' }
+    @{ Id='etnews-ai'; Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Section='AI' }
+    @{ Id='etnews-software'; Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Section='소프트웨어' }
+    @{ Id='foodbank'; Source='식품외식경제'; Url='https://www.foodbank.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사'; KeywordFilter=$true }
+    @{ Id='moel-legislation'; Source='고용노동부'; Url='https://www.moel.go.kr/rss/lawinfo.do'; Topic='hr'; Section='입법·행정예고'; KeywordFilter=$true }
 )
 $publisherFeeds = @(
     @{ Id='asiae'; Source='아시아경제'; Url='https://view.asiae.co.kr/rss/industry-IT.htm'; Topic='hr'; Section='산업·IT'; KeywordFilter=$true; CompanyHr=$true }
@@ -24,8 +24,14 @@ $publisherFeeds = @(
     @{ Id='hankyung'; Source='한국경제'; Url='https://www.hankyung.com/feed/all-news'; Topic='hr'; Section='전체 뉴스'; KeywordFilter=$true; CompanyHr=$true }
     @{ Id='mk'; Source='매일경제'; Url='https://www.mk.co.kr/rss/50100032/'; Topic='hr'; Section='기업·경영'; KeywordFilter=$true; CompanyHr=$true }
 )
-$enabledPublishers = @($PublisherFeedsEnabled -split '[,\s]+' | Where-Object { $_ })
-$feeds += @($publisherFeeds | Where-Object { $_.Id -in $enabledPublishers })
+$publisherAllowed = @($PublisherFeedsEnabled -split '[,\s]+' | Where-Object { $_ })
+$sourceCatalog = @($standardFeeds + $publisherFeeds)
+$sourceSelection = if ($keywordSettings.ContainsKey('EnabledSources')) { $keywordSettings.EnabledSources } else { $sourceCatalog.Id }
+foreach ($id in $sourceSelection) {
+    if ($id -notin $sourceCatalog.Id) { throw "Unknown RSS source ID: $id" }
+}
+$feeds = @($sourceCatalog | Where-Object { $_.Id -in $sourceSelection -and (!$_.CompanyHr -or $_.Id -in $publisherAllowed) })
+$enabledPublishers = @($feeds | Where-Object CompanyHr | ForEach-Object Id)
 
 function Get-ArticleKey([string]$Link) {
     $uri = $null
@@ -198,11 +204,11 @@ foreach ($feed in $feeds) {
         $successes++
         Write-Output "$($feed.Source) $($feed.Url) : $($incoming.Count) items"
     } catch {
-        [void]$failures.Add($feed.Source)
+        [void]$failures.Add($feed.Id)
         Write-Warning "$($feed.Source) $($feed.Url) : $($_.Exception.Message)"
     }
 }
-if (!$successes -and !$articles.Count) { throw 'No RSS feeds responded and no previous candidate list is available.' }
+if ($feeds.Count -and !$successes -and !$articles.Count) { throw 'No RSS feeds responded and no previous candidate list is available.' }
 
 # Articles the rules left as '기타 · 검토 필요' get a hybrid suggestion (past-edition similarity + small
 # trained model). The model re-validates itself on past editions each run and only auto-classifies when
@@ -244,8 +250,14 @@ if ($targets.Count) {
 }
 
 [pscustomobject]@{
-    version=1; collectedAt=$now.ToString('o'); incompleteSources=@($failures | Sort-Object)
+    version=1; collectedAt=$now.ToString('o')
+    incompleteSources=@($feeds | Where-Object { $failures.Contains($_.Id) } | ForEach-Object Source | Sort-Object -Unique)
     sources=@($feeds | ForEach-Object { @{name=$_.Source; section=$_.Section; url=$_.Url} })
+    sourceCatalog=@($sourceCatalog | ForEach-Object {
+        @{ id=$_.Id; name=$_.Source; section=$_.Section; url=$_.Url
+           selected=($_.Id -in $sourceSelection); active=($_.Id -in $feeds.Id); failed=$failures.Contains($_.Id)
+           requiresPublisherApproval=([bool]$_.CompanyHr -and $_.Id -notin $publisherAllowed) }
+    })
     weeks=@(Group-WeeklyArticles $articles.Values)
 } | ConvertTo-Json -Depth 10 -Compress | Set-Content -LiteralPath $OutputPath -Encoding utf8
 Write-Output "Candidate feed contains $($articles.Count) articles."
