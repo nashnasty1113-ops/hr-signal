@@ -160,6 +160,6 @@ firebase deploy --only hosting
 
 ## 경제신문 RSS 설정
 
-GitHub 저장소의 Actions 변수 HR_SIGNAL_PUBLISHER_RSS에는 운영 중인 후보함에 제목과 원문 링크를 공유할 수 있는 피드의 ID를 쉼표로 구분해 입력합니다. ID는 asiae(아시아경제 산업·IT), sedaily(서울경제 경제), hankyung(한국경제 전체뉴스)입니다. 변수가 비어 있으면 세 피드 모두 비활성 상태입니다.
+GitHub 저장소의 Actions 변수 HR_SIGNAL_PUBLISHER_RSS에는 운영 중인 후보함에 제목과 원문 링크를 공유할 수 있는 피드의 ID를 쉼표로 구분해 입력합니다. ID는 asiae(아시아경제 산업·IT), sedaily(서울경제 경제), hankyung(한국경제 전체뉴스), mk(매일경제 기업·경영)입니다. 변수가 비어 있으면 위 피드는 모두 비활성 상태입니다.
 
 관리자 화면에서 관리하는 150개 시드 키워드가 제목·요약에 맞고, 제목에 기업 인사·노무 근거가 있는 기사를 수집합니다. 요약은 필터와 분류에만 사용합니다. 한경 전체뉴스 RSS가 기사 카테고리로 CHO Insight를 명시하면 같은 키워드 기준을 적용하고 출처를 따로 표시합니다. 전체뉴스 RSS의 기사 수와 수록 범위에 따라 CHO Insight의 일부 기사만 포함될 수 있습니다.

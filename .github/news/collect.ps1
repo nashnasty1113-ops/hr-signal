@@ -22,6 +22,7 @@ $publisherFeeds = @(
     @{ Id='asiae'; Source='아시아경제'; Url='https://view.asiae.co.kr/rss/industry-IT.htm'; Topic='hr'; Section='산업·IT'; KeywordFilter=$true; CompanyHr=$true }
     @{ Id='sedaily'; Source='서울경제'; Url='https://www.sedaily.com/RSS/Economy'; Topic='hr'; Section='경제'; KeywordFilter=$true; CompanyHr=$true }
     @{ Id='hankyung'; Source='한국경제'; Url='https://www.hankyung.com/feed/all-news'; Topic='hr'; Section='전체 뉴스'; KeywordFilter=$true; CompanyHr=$true }
+    @{ Id='mk'; Source='매일경제'; Url='https://www.mk.co.kr/rss/50100032/'; Topic='hr'; Section='기업·경영'; KeywordFilter=$true; CompanyHr=$true }
 )
 $enabledPublishers = @($PublisherFeedsEnabled -split '[,\s]+' | Where-Object { $_ })
 $feeds += @($publisherFeeds | Where-Object { $_.Id -in $enabledPublishers })
