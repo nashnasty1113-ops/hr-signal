@@ -1,9 +1,12 @@
 param(
-    [Parameter(Mandatory)][string]$OutputPath
+    [Parameter(Mandatory)][string]$OutputPath,
+    [string]$PublisherFeedsEnabled = $env:HR_SIGNAL_PUBLISHER_RSS
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'classify.ps1')
+. (Join-Path $PSScriptRoot 'rss-keywords.ps1')
+$keywordSettings = Read-KeywordSettings (Join-Path $PSScriptRoot '../../rss-keywords.json')
 $feeds = @(
     @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/policy.do'; Topic='hr'; Section='정책자료' }
     @{ Source='매일노동뉴스'; Url='https://www.labortoday.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사' }
@@ -12,7 +15,17 @@ $feeds = @(
     @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Section='채용' }
     @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Section='AI' }
     @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Section='소프트웨어' }
+    @{ Source='물류신문'; Url='https://www.klnews.co.kr/rss/S1N17.xml'; Topic='hr'; Section='인사동정'; KeywordFilter=$true }
+    @{ Source='식품외식경제'; Url='https://www.foodbank.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사'; KeywordFilter=$true }
+    @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/lawinfo.do'; Topic='hr'; Section='입법·행정예고'; KeywordFilter=$true }
 )
+$publisherFeeds = @(
+    @{ Id='asiae'; Source='아시아경제'; Url='https://view.asiae.co.kr/rss/industry-IT.htm'; Topic='hr'; Section='산업·IT'; KeywordFilter=$true; CompanyHr=$true }
+    @{ Id='sedaily'; Source='서울경제'; Url='https://www.sedaily.com/RSS/Economy'; Topic='hr'; Section='경제'; KeywordFilter=$true; CompanyHr=$true }
+    @{ Id='hankyung'; Source='한국경제'; Url='https://www.hankyung.com/feed/all-news'; Topic='hr'; Section='전체 뉴스'; KeywordFilter=$true; CompanyHr=$true }
+)
+$enabledPublishers = @($PublisherFeedsEnabled -split '[,\s]+' | Where-Object { $_ })
+$feeds += @($publisherFeeds | Where-Object { $_.Id -in $enabledPublishers })
 
 function Get-ArticleKey([string]$Link) {
     $uri = $null
@@ -44,6 +57,7 @@ function Read-Feed($Feed, [DateTimeOffset]$Now) {
     } finally { $reader.Dispose() }
     if ($xml.DocumentElement.LocalName -notin @('rss','RDF','feed')) { throw 'Expected RSS or Atom' }
 
+    $since = $Now.ToOffset([TimeSpan]::FromHours(9)).Date.AddDays(-6)
     foreach ($item in $xml.SelectNodes("//*[local-name()='item' or local-name()='entry']")) {
         $title = [string][Net.WebUtility]::HtmlDecode((Get-FeedText $item 'title'))
         $title = ($title -replace '<[^>]*>', '' -replace '\s+', ' ').Trim()
@@ -56,26 +70,43 @@ function Read-Feed($Feed, [DateTimeOffset]$Now) {
         if (!$key -or !$title -or $title.Length -gt 300 -or $key.Length -gt 2000) { continue }
 
         $published = $Now
+        $hasDate = $false
         foreach ($field in @('pubDate','published','updated','date')) {
             $rawDate = Get-FeedText $item $field
             $parsed = [DateTimeOffset]::MinValue
             if ($rawDate -and [DateTimeOffset]::TryParse($rawDate, [Globalization.CultureInfo]::InvariantCulture,
                     [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$parsed)) {
                 $published = $parsed
+                $hasDate = $true
                 break
             }
         }
+        if ($Feed.KeywordFilter -and (!$hasDate -or $published.ToOffset([TimeSpan]::FromHours(9)).Date -lt $since -or $published -gt $Now)) { continue }
         $summary = Get-FeedText $item 'description'
         if (!$summary) { $summary = Get-FeedText $item 'summary' }
         $summary = ([string][Net.WebUtility]::HtmlDecode($summary) -replace '<[^>]*>', ' ' -replace '\s+', ' ').Trim()
         if ($summary.Length -gt 1600) { $summary = $summary.Substring(0,1600) }
+        if ($Feed.KeywordFilter -and !(Test-HrKeyword $title $summary $keywordSettings)) { continue }
+        $isChoInsight = $false
+        if ($Feed.Id -eq 'hankyung') {
+            foreach ($category in $item.SelectNodes("./*[local-name()='category']")) {
+                if ("$($category.InnerText) $($category.GetAttribute('term'))" -match '(?i)CHO\s*(?:Insight|인사이트)') {
+                    $isChoInsight = $true
+                    break
+                }
+            }
+        }
+        if ($Feed.CompanyHr -and !$isChoInsight -and !(Test-CompanyHrArticle $title $summary $keywordSettings)) { continue }
         $classification = Get-ArticleClassification $title $summary $Feed.Source
-        [pscustomobject]@{
+        $article = [ordered]@{
             title=$title; url=$key; source=$Feed.Source; topic=$Feed.Topic; category=$classification.category
             reviewNeeded=$classification.reviewNeeded
             classificationReason=$classification.classificationReason; generalIt=$classification.generalIt
             date=$published.ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
         }
+        if ($Feed.CompanyHr) { $article.publisherFeed = $Feed.Id }
+        if ($isChoInsight) { $article.source = '한경 CHO Insight' }
+        [pscustomobject]$article
     }
 }
 
@@ -133,6 +164,7 @@ if (Test-Path -LiteralPath $OutputPath) {
     foreach ($week in $previous.weeks) {
         foreach ($issue in $week.issues) {
             foreach ($article in $issue.articles) {
+                if ($article.publisherFeed -and $article.publisherFeed -notin $enabledPublishers) { continue }
                 if ($article.date -lt $oldest -or $article.date -gt $latest) { continue }
                 if (!$article.PSObject.Properties['classificationReason']) {
                     $classification = Get-ArticleClassification $article.title

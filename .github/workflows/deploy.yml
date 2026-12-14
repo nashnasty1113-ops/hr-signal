@@ -31,6 +31,8 @@ jobs:
 
       - name: Collect candidate articles
         shell: pwsh
+        env:
+          HR_SIGNAL_PUBLISHER_RSS: ${{ vars.HR_SIGNAL_PUBLISHER_RSS }}
         run: ./.github/news/collect.ps1 -OutputPath candidate-feed.json
 
       - name: Save candidate feed
