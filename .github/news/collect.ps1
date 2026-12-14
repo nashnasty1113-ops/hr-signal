@@ -15,7 +15,6 @@ $feeds = @(
     @{ Source='뉴스와이어'; Url='https://api.newswire.co.kr/rss/theme/115'; Topic='hr'; Section='채용' }
     @{ Source='전자신문'; Url='https://rss.etnews.com/04046.xml'; Topic='it'; Section='AI' }
     @{ Source='전자신문'; Url='https://rss.etnews.com/04043.xml'; Topic='it'; Section='소프트웨어' }
-    @{ Source='물류신문'; Url='https://www.klnews.co.kr/rss/S1N17.xml'; Topic='hr'; Section='인사동정'; KeywordFilter=$true }
     @{ Source='식품외식경제'; Url='https://www.foodbank.co.kr/rss/allArticle.xml'; Topic='hr'; Section='전체 기사'; KeywordFilter=$true }
     @{ Source='고용노동부'; Url='https://www.moel.go.kr/rss/lawinfo.do'; Topic='hr'; Section='입법·행정예고'; KeywordFilter=$true }
 )
@@ -164,6 +163,8 @@ if (Test-Path -LiteralPath $OutputPath) {
     foreach ($week in $previous.weeks) {
         foreach ($issue in $week.issues) {
             foreach ($article in $issue.articles) {
+                # Discard candidates restored from a cache created before the feed was removed.
+                if ($article.source -eq '물류신문') { continue }
                 if ($article.publisherFeed -and $article.publisherFeed -notin $enabledPublishers) { continue }
                 if ($article.date -lt $oldest -or $article.date -gt $latest) { continue }
                 if (!$article.PSObject.Properties['classificationReason']) {
