@@ -5,7 +5,15 @@ function ConvertTo-KeywordText([string]$Value) {
 function Read-KeywordSettings([string]$Path) {
     $settings = Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json
     if ($settings.version -ne 1) { throw 'Unsupported RSS keyword configuration version.' }
-    $normalized = @{}
+    $normalized = @{ RetentionDays = 55 }
+    if ($settings.PSObject.Properties['retentionDays']) {
+        $days = $settings.retentionDays
+        if (($days -isnot [int] -and $days -isnot [long] -and $days -isnot [double]) -or
+            $days -lt 1 -or $days -gt 365 -or [Math]::Floor($days) -ne $days) {
+            throw 'RSS retentionDays must be a whole number from 1 to 365.'
+        }
+        $normalized.RetentionDays = [int]$days
+    }
     $hasHeadlineMarker = $false
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($name in @('direct','context','anchors')) {

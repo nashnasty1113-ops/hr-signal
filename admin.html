@@ -231,9 +231,29 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
 .inbox-guide-tip td:first-child{font-weight:600;white-space:nowrap}
 .inbox-guide-note{padding:8px 10px;border-left:3px solid #be6756;background:#fff4ef}
 .inbox-guide-close{position:sticky;top:0;float:right;margin:-4px -8px 0 8px;border:0;background:none;color:#654E36;font-size:18px;line-height:1;cursor:pointer}
-.inbox-keyword-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;border:0;padding:8px 0;margin:0}
-.inbox-keyword-fields label{display:grid;gap:4px;font-weight:600}
-.inbox-keyword-fields textarea{width:100%;resize:vertical;color:var(--ink);background:#fff;border:1px solid #D8D0C0;border-radius:4px;padding:6px;font:inherit;font-weight:400}
+.inbox-keyword-fields,.rss-retention-fields{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
+.rss-section-heading,.rss-keyword-types,.rss-keyword-inputs,.rss-keyword-form,.rss-retention-fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rss-keyword-inputs,.rss-keyword-form{align-items:end}
+.rss-keyword-inputs label{display:grid;gap:4px;min-width:0;font-weight:600}
+.rss-keyword-inputs input,.rss-retention-fields input{min-height:36px;max-width:100%;padding:6px 8px;border:1px solid #786955;border-radius:4px;color:#2A2218;background:#fff;font:inherit}
+.rss-retention-fields input{width:78px}
+.rss-help summary{display:grid;place-items:center;width:30px;height:30px;border:1px solid #786955;border-radius:50%;background:#fff;color:#2A2218;list-style:none;font-size:15px;font-weight:700;cursor:pointer}
+.rss-help summary::-webkit-details-marker{display:none}
+.rss-help[open]{display:contents}
+.rss-help[open] summary{background:#3F2F25;color:#fff}
+.rss-help p{flex:1 0 100%;padding:8px 10px;border-left:3px solid #786955;background:#F8F4EB;color:#2A2218}
+.inbox-settings-card .rss-action{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;color:#2A2218;background:#fff;border:1px solid #786955;font-weight:700;text-decoration:none}
+.inbox-settings-card .rss-action:hover{background:#EDE3D4;opacity:1}
+.inbox-settings-card .rss-primary,.inbox-settings-card .rss-action[aria-pressed="true"]{color:#fff;background:#3F2F25;border-color:#3F2F25}
+.inbox-settings-card .rss-primary:hover,.inbox-settings-card .rss-action[aria-pressed="true"]:hover{background:#523D30}
+.inbox-settings-card .rss-action:disabled,.inbox-settings-card fieldset:disabled .rss-action{color:#554B41;background:#EEE9E2;border-color:#AAA094;cursor:default}
+.inbox-settings-card :is(.rss-action,.rss-help summary,input):focus-visible{outline:2px solid #3F2F25;outline-offset:2px}
+.rss-keyword-list{display:grid;gap:0;max-height:22rem;overflow:auto;list-style:none;margin:0;padding:0 8px;border:1px solid #D8D0C0;border-radius:4px}
+.rss-keyword-list:empty{display:none}
+.rss-keyword-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0}
+.rss-keyword-list li + li{border-top:1px solid #E8DFD0}
+.rss-keyword-list li span:first-child{overflow-wrap:anywhere}
+.rss-keyword-row-actions{display:flex;gap:4px;flex-shrink:0}
 .inbox-subnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .inbox-subnav .btn{min-height:44px;padding:8px 16px;background:#fff;color:#2A2218;border:1px solid #786955;font-size:13px;font-weight:700}
 .inbox-subnav .btn:hover{background:#EDE3D4;opacity:1}
@@ -450,6 +470,7 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
     <nav class="inbox-subnav" aria-label="기사 후보함 메뉴">
       <button type="button" class="btn btn-outline" id="inbox-view-candidates" aria-controls="inbox-workspace" aria-pressed="true">후보 목록</button>
       <button type="button" class="btn btn-outline" id="inbox-view-rss" aria-controls="inbox-rss-settings" aria-pressed="false">RSS 수집 설정</button>
+      <button type="button" class="btn btn-outline" id="inbox-view-keywords" aria-controls="inbox-rss-keywords" aria-pressed="false">수집 키워드</button>
     </nav>
     <div class="inbox-workspace" id="inbox-workspace">
     <section class="inbox-candidates" aria-label="수집 기사">
@@ -489,9 +510,30 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
     </section>
     </div>
     <section id="inbox-rss-settings" class="inbox-rss-settings" aria-label="RSS 수집 설정" hidden>
+      <section class="inbox-settings-card" aria-labelledby="rss-retention-title">
+        <div class="rss-section-heading">
+          <h3 id="rss-retention-title">후보 기사 보관 기간</h3>
+          <details class="rss-help">
+            <summary aria-label="후보 기사 보관 기간 설명">?</summary>
+            <p>발행일이 설정한 기간보다 오래된 자동 수집 후보는 다음 수집 때 목록에서 정리됩니다. 직접 등록한 기사와 발행한 에디션에는 적용되지 않습니다. 기간을 다시 늘려도 이미 정리된 기사가 자동으로 복원되지는 않습니다.</p>
+          </details>
+        </div>
+        <fieldset id="rss-retention-fields" class="rss-retention-fields" disabled>
+          <label for="rss-retention-days">보관 일수</label>
+          <input type="number" id="rss-retention-days" min="1" max="365" step="1" value="55" required aria-describedby="rss-retention-note">
+          <span>일</span>
+          <button type="button" class="btn rss-action" id="rss-retention-reset">기본값으로</button>
+        </fieldset>
+        <p id="rss-retention-note">기본 55일 · 1~365일 입력 가능</p>
+      </section>
       <section class="inbox-settings-card" aria-labelledby="rss-sources-title">
-        <h3 id="rss-sources-title">RSS 수집 출처</h3>
-        <p>다음 수집에 사용할 출처를 선택하세요. 경제신문 중 별도 허용이 필요한 출처는 이용 범위를 확인한 뒤 운영에서 활성화됩니다.</p>
+        <div class="rss-section-heading">
+          <h3 id="rss-sources-title">RSS 수집 출처</h3>
+          <details class="rss-help">
+            <summary aria-label="RSS 수집 출처 설명">?</summary>
+            <p>다음 수집에 사용할 출처를 선택하세요. 별도 사용 허용이 필요한 출처는 운영에서 허용된 뒤 수집됩니다. 이미 들어온 후보는 보관 기간이 지나면 정리됩니다.</p>
+          </details>
+        </div>
         <fieldset id="rss-source-fields" class="inbox-source-fields" disabled>
           <legend>출처별 수집 여부</legend>
           <ul id="rss-source-list"></ul>
@@ -499,25 +541,53 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
         <p id="rss-source-status" class="inbox-status" role="status">운영 출처를 불러오는 중입니다.</p>
         <p><a href="https://www.hankyung.com/choinsight" target="_blank" rel="noopener noreferrer">한경 CHO Insight 기사 보기</a> · 후보 목록에서 원문 링크로 직접 등록할 수 있습니다.</p>
       </section>
+    </section>
 
+    <section id="inbox-rss-keywords" class="inbox-rss-settings" aria-label="수집 키워드" hidden>
       <section class="inbox-settings-card" aria-labelledby="rss-keywords-title">
-        <h3 id="rss-keywords-title">수집 키워드</h3>
-        <p id="rss-keywords-note">키워드는 일부 RSS의 기사 제목과 요약을 선별하는 데 사용합니다. 키워드는 한 줄에 하나씩 입력하세요.</p>
-        <fieldset id="rss-keywords-fields" class="inbox-keyword-fields" aria-describedby="rss-keywords-note" disabled>
-          <legend>키워드 종류</legend>
-          <label>직접 키워드<textarea id="rss-direct" rows="8" spellcheck="false"></textarea></label>
-          <label>문맥 키워드<textarea id="rss-context" rows="8" spellcheck="false"></textarea></label>
-          <label>문맥 단어·기업명<textarea id="rss-anchors" rows="8" spellcheck="false"></textarea></label>
-        </fieldset>
-        <p>문맥 키워드는 같은 기사에 문맥 단어 또는 기업명이 함께 있을 때 적용합니다.</p>
-        <div class="inbox-actions">
-          <button class="btn btn-outline" type="button" id="rss-copy" disabled>설정 JSON 복사</button>
-          <button class="btn btn-outline" type="button" id="rss-download" disabled>설정 파일 내려받기</button>
-          <a href="https://github.com/nashnasty1113-ops/hr-signal/edit/main/rss-keywords.json" target="_blank" rel="noopener noreferrer">GitHub에서 적용</a>
+        <div class="rss-section-heading">
+          <h3 id="rss-keywords-title">수집 키워드</h3>
+          <details class="rss-help">
+            <summary aria-label="수집 키워드 설명">?</summary>
+            <p>일부 RSS의 기사 제목과 요약을 선별할 때 사용합니다. 직접 키워드인 ‘부당해고’는 단독으로 적용됩니다. 문맥 키워드인 ‘인력 확보’는 ‘사내’ 같은 문맥 단어나 등록된 기업명이 기사에 함께 있어야 적용됩니다. 문맥 단어·기업명만 있는 기사에는 이 조건이 적용되지 않습니다.</p>
+          </details>
         </div>
-        <p>복사한 설정을 GitHub 편집 화면에 붙여넣고 main에 반영하면 다음 수집부터 적용됩니다.</p>
-        <p id="rss-keywords-status" class="inbox-status" role="status"></p>
+        <fieldset id="rss-keywords-fields" class="inbox-keyword-fields" disabled>
+          <legend>키워드 종류</legend>
+          <div class="rss-keyword-types" id="rss-keyword-types" role="group" aria-label="키워드 목록 선택">
+            <button class="btn rss-action" type="button" data-keyword-type="direct" aria-pressed="true">직접 키워드</button>
+            <button class="btn rss-action" type="button" data-keyword-type="context" aria-pressed="false">문맥 키워드</button>
+            <button class="btn rss-action" type="button" data-keyword-type="anchors" aria-pressed="false">문맥 단어·기업명</button>
+          </div>
+          <div class="rss-keyword-inputs">
+            <label>목록 검색<input type="search" id="rss-keyword-search" placeholder="키워드 검색"></label>
+            <form class="rss-keyword-form" id="rss-keyword-form">
+              <label><span id="rss-keyword-input-label">새 키워드</span><input type="text" id="rss-keyword-input" required maxlength="60" autocomplete="off" aria-describedby="rss-keyword-feedback"></label>
+              <button class="btn rss-action rss-primary" type="submit" id="rss-keyword-submit">추가</button>
+              <button class="btn rss-action" type="button" id="rss-keyword-cancel" hidden>취소</button>
+            </form>
+          </div>
+          <p id="rss-keyword-feedback" role="status"></p>
+          <p id="rss-keyword-count" aria-live="polite"></p>
+          <ul class="rss-keyword-list" id="rss-keyword-list" aria-label="키워드 목록"></ul>
+        </fieldset>
       </section>
+    </section>
+    <section class="inbox-settings-card inbox-rss-settings" id="rss-settings-actions" aria-labelledby="rss-actions-title" hidden>
+      <div class="rss-section-heading">
+        <h3 id="rss-actions-title">설정 반영</h3>
+        <details class="rss-help">
+          <summary aria-label="설정 반영 방법">?</summary>
+          <p>두 탭의 변경사항이 하나의 설정 파일에 들어갑니다. ‘설정 JSON 복사’를 누르고 ‘GitHub에서 적용’을 열어 파일 내용을 붙여넣으세요. 변경사항을 main에 반영하면 다음 수집부터 적용됩니다.</p>
+        </details>
+      </div>
+      <div class="inbox-actions">
+        <button class="btn rss-action rss-primary" type="button" id="rss-copy" disabled>설정 JSON 복사</button>
+        <button class="btn rss-action" type="button" id="rss-download" disabled>설정 파일 내려받기</button>
+        <a class="btn rss-action" href="https://github.com/nashnasty1113-ops/hr-signal/edit/main/rss-keywords.json" target="_blank" rel="noopener noreferrer">GitHub에서 적용</a>
+      </div>
+      <p>변경사항은 GitHub의 main에 반영한 뒤 다음 수집부터 적용됩니다.</p>
+      <p id="rss-keywords-status" class="inbox-status" role="status"></p>
     </section>
   </div>
   </main>

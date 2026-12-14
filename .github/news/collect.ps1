@@ -162,7 +162,7 @@ function Group-WeeklyArticles($Articles) {
 
 $now = [DateTimeOffset]::UtcNow
 $today = $now.ToOffset([TimeSpan]::FromHours(9))
-$oldest = $today.AddDays(-55).ToString('yyyy-MM-dd')
+$oldest = $today.AddDays(-$keywordSettings.RetentionDays).ToString('yyyy-MM-dd')
 $latest = $today.ToString('yyyy-MM-dd')
 $articles = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
 if (Test-Path -LiteralPath $OutputPath) {
@@ -250,7 +250,7 @@ if ($targets.Count) {
 }
 
 [pscustomobject]@{
-    version=1; collectedAt=$now.ToString('o')
+    version=1; collectedAt=$now.ToString('o'); retentionDays=$keywordSettings.RetentionDays
     incompleteSources=@($feeds | Where-Object { $failures.Contains($_.Id) } | ForEach-Object Source | Sort-Object -Unique)
     sources=@($feeds | ForEach-Object { @{name=$_.Source; section=$_.Section; url=$_.Url} })
     sourceCatalog=@($sourceCatalog | ForEach-Object {
