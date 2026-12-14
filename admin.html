@@ -588,8 +588,8 @@ body { background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',san
   </div>
 </div>
 
+<script type="module" src="./rss-keywords-admin.mjs"></script>
 <script type="module">
-import { renderRssSources } from './rss-keywords-admin.mjs';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getDatabase, ref, onValue, set, remove, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 const firebaseConfig = {
@@ -1099,13 +1099,15 @@ async function openCandidateInbox() {
   renderCandidateInbox();
   if (feedLoaded) return;
   feedStatus.textContent = '자동 수집 목록을 불러오는 중입니다.';
+  let rssSettings;
   try {
+    rssSettings = await import('./rss-keywords-admin.mjs');
     const response = await fetch('./candidate-feed.json', {cache: 'no-cache', signal: AbortSignal.timeout(7000)});
     if (!response.ok) throw Error('Candidate feed unavailable');
     const feed = await response.json();
     if (feed.version !== 1 || !Array.isArray(feed.weeks)) throw Error('Invalid candidate feed');
     feedWeeks = feed.weeks;
-    renderRssSources(feed);
+    rssSettings.renderRssSources(feed);
     feedLoaded = true;
     const timestamp = new Date(feed.collectedAt);
     const date = Number.isNaN(timestamp.valueOf()) ? '' :
@@ -1114,7 +1116,7 @@ async function openCandidateInbox() {
     feedStatus.textContent = '수집 기준 ' + date + (incomplete.length ? ' · 일부 수집 실패 (' + incomplete.join(', ') + ')' : '');
     renderCandidateInbox();
   } catch {
-    renderRssSources(null);
+    rssSettings?.renderRssSources(null);
     feedStatus.textContent = '자동 수집 목록을 불러오지 못했습니다. 직접 등록한 기사는 계속 사용할 수 있습니다.';
   }
 }
